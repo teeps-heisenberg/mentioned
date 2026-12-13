@@ -16,6 +16,8 @@
     "check:database": "node scripts/check-database.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.20.0",
+    "@google/genai": "^3.9.0",
     "@supabase/supabase-js": "2.120.0",
     "htmlparser2": "12.0.0",
     "next": "16.5.1",

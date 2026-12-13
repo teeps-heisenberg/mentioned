@@ -1,6 +1,5 @@
 import "server-only";
 import OpenAI, {
-  APIConnectionError,
   APIConnectionTimeoutError,
   APIError,
   APIUserAbortError,
@@ -13,9 +12,9 @@ import type {
 } from "openai/resources/responses/responses";
 import { costUsd, type Usage } from "@/lib/cost";
 import type { Source } from "@/lib/score";
-import { domainOf } from "@/lib/url";
 import { MODELS } from "./models";
-import { ProviderError, type ModelProvider, type StructuredModel } from "./types";
+import { uniqueSources } from "./sources";
+import { kindOfStatus, ProviderError, type ModelProvider, type StructuredModel } from "./types";
 
 const { modelId, price } = MODELS.chatgpt;
 
@@ -97,13 +96,10 @@ export function createOpenAi(options: Pick<ClientOptions, "apiKey" | "fetch">): 
 function kindOf(error: unknown, signal: AbortSignal) {
   if (signal.aborted || error instanceof APIUserAbortError) return "timeout";
   if (error instanceof APIConnectionTimeoutError) return "timeout";
-  if (error instanceof APIConnectionError) return "unavailable";
   if (!(error instanceof APIError)) return "unavailable";
   // "No credit left" also answers 429, and asking again will not help.
-  if (error.status === 429) {
-    return error.code === "insufficient_quota" ? "rejected" : "rate_limited";
-  }
-  return (error.status ?? 500) >= 500 ? "unavailable" : "rejected";
+  if (error.code === "insufficient_quota") return "rejected";
+  return kindOfStatus(error.status);
 }
 
 function usageOf({ usage, output }: ModelResponse): Usage {
@@ -134,20 +130,7 @@ function sourcesOf({ output }: ModelResponse): Source[] {
       : [],
   );
 
-  const byUrl = new Map<string, Source>();
-  for (const { url, title } of [...cited, ...consulted]) {
-    if (domainOf(url) === null) continue;
-    const clean = withoutTracking(url);
-    if (!byUrl.has(clean)) byUrl.set(clean, { url: clean, title });
-  }
-  return [...byUrl.values()];
-}
-
-/** OpenAI adds utm_source=openai to links, which would make one page look like two. */
-function withoutTracking(link: string): string {
-  const url = new URL(link);
-  url.searchParams.delete("utm_source");
-  return url.href;
+  return uniqueSources([...cited, ...consulted].map(({ url, title }) => ({ url, title })));
 }
 
 function parseJson(text: string): unknown {

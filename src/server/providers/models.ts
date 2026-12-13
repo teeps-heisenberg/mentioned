@@ -11,4 +11,15 @@ export const MODELS = {
     modelId: "gpt-6-luna",
     price: { inputPerMillion: 0.1, outputPerMillion: 0.5, perThousandSearches: 10 },
   },
-} as const satisfies Partial<Record<ModelName, ModelConfig>>;
+  // https://platform.claude.com/docs/en/about-claude/pricing. Five times this above 100,000 tokens
+  // in one prompt, which three searches do not come near.
+  claude: {
+    modelId: "claude-haiku-5-5",
+    price: { inputPerMillion: 0.1, outputPerMillion: 0.5, perThousandSearches: 10 },
+  },
+  // https://aistudio.google.com/docs/pricing. Asked without search, see google.ts.
+  gemini: {
+    modelId: "gemini-3.5-flash-lite",
+    price: { inputPerMillion: 0.3, outputPerMillion: 2.5, perThousandSearches: 0 },
+  },
+} as const satisfies Record<ModelName, ModelConfig>;

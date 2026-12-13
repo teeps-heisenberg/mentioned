@@ -45,6 +45,12 @@ export type ProviderErrorKind =
   /** It answered, but with nothing usable: empty, cut off, refused or the wrong shape. */
   | "unusable";
 
+/** What an HTTP status from any provider means for us. No status: the call never got through. */
+export function kindOfStatus(status: number | undefined): ProviderErrorKind {
+  if (status === undefined || status >= 500) return "unavailable";
+  return status === 429 ? "rate_limited" : "rejected";
+}
+
 const RETRYABLE: readonly ProviderErrorKind[] = ["rate_limited", "unavailable", "unusable"];
 
 /** What went wrong with a model call, in our words. The provider's own error is in `cause`. */
