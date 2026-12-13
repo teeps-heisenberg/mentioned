@@ -1,0 +1,34 @@
+import "server-only";
+import { z } from "zod";
+
+/** Thrown when configuration is missing or malformed. Carries names only, never values. */
+export class EnvError extends Error {
+  readonly names: string[];
+
+  constructor(names: string[]) {
+    super(`Missing or invalid environment variables: ${names.join(", ")}`);
+    this.name = "EnvError";
+    this.names = names;
+  }
+}
+
+export function parseEnv<T extends z.ZodObject>(
+  schema: T,
+  source: Record<string, string | undefined>,
+): z.infer<T> {
+  const result = schema.safeParse(source);
+  if (result.success) return result.data;
+  throw new EnvError([...new Set(result.error.issues.map((issue) => String(issue.path[0])))]);
+}
+
+/** Reads and checks a group of variables on first use, then remembers the result. */
+function lazyEnv<T extends z.ZodObject>(schema: T): () => z.infer<T> {
+  let cached: z.infer<T> | undefined;
+  return () => (cached ??= parseEnv(schema, process.env));
+}
+
+/**
+ * One group per service, checked when that service is first used. A build or a page that does
+ * not touch a service must not need its keys. Groups are added by the step that needs them.
+ */
+export const siteEnv = lazyEnv(z.object({ NEXT_PUBLIC_SITE_URL: z.url() }));

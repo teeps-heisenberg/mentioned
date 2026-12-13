@@ -72,7 +72,7 @@ fix. Pay $29 a month to have it re-checked every week.
 | stripe CLI | **not installed** | `stripe --version` returned "command not found" |
 | next | 16.5.1 | `npm view next version` (engines: node >= 20.9.0) |
 | react | 19.3.1 | `npm view` |
-| typescript | 7.0.2 | `npm view` |
+| typescript | 7.0.2 on npm, **5.9.3 installed** (`eslint-config-next` 16.5.1 needs below 6.1) | `npm view`, `npm ls` |
 | tailwindcss | 4.3.5 | `npm view` |
 | shadcn (CLI) | 4.24.1 | `npm view` |
 | lucide-react | 1.91.0 | `npm view` |
@@ -137,7 +137,7 @@ no commits, no remote, no `.gitignore`.
 |---|---|---|
 | Vercel plan in use (Hobby or Pro). Vercel's terms limit Hobby to personal or non-commercial use; whether a test-mode demo counts is not stated | step 1 | Abdullah decides; plan assumes Hobby limits (300 s, daily cron) |
 | Node version Vercel builds with (need 22 for `@google/genai`) | step 1 | set `engines.node` to `22.x`, check the build log |
-| `create-next-app` flag to turn Cache Components off | step 1 | `npx create-next-app@16.5.1 --help` |
+| Resolved in step 1: `create-next-app` 16.5.1 has only an opt-in `--cache-components` flag, yet the default scaffold still switched it on. Removed from `next.config.ts` by hand | step 1 | done |
 | How to cap OpenAI web search calls per response | step 5 | OpenAI web search guide; otherwise measure and record |
 | Real cost per audit (the figures below are estimates from list prices) | step 8, 12 | recorded per answer in the database, shown in README |
 | `subscription_data.metadata` on Checkout Session create | step 15 | Stripe API reference |
@@ -368,7 +368,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 
 **Milestone A: the free loop is live**
 
-- [ ] 1. Scaffold the app (flags checked against `create-next-app --help`), add `.gitignore`
+- [x] 1. Scaffold the app (flags checked against `create-next-app --help`), add `.gitignore`
       (`.env*` except `.env.example`, `.vercel`, `node_modules`, `.next`), `.env.example` with
       names only, `typecheck`, `lint` and `test` scripts, Vitest. Rename the branch to `main`.
       First commits, local only: the kit, brief and plan, then the scaffold. Then the foundations
@@ -446,7 +446,7 @@ is not green if it breaks one.
 - One `AppError` class (`src/server/errors.ts`) with a `code`, an HTTP status and a message that
   is safe to show. Codes: `invalid_input`, `invalid_url`, `blocked_address`, `site_unreachable`,
   `rate_limited`, `budget_reached`, `not_found`, `not_entitled`, `provider_failed`,
-  `payment_unverified`, `internal`.
+  `payment_unverified`, `forbidden_origin`, `internal`.
 - Every route handler goes through one wrapper (`src/server/route.ts`) that parses input with
   Zod, runs the handler, catches everything, logs it, and answers
   `{ "error": { "code", "message" } }` with the right status. Stack traces, SQL errors and
@@ -525,9 +525,9 @@ is not green if it breaks one.
 
 Logic gets a test first. Files and cases:
 
-- [ ] `src/server/route.test.ts`: bad input gives 400 with `invalid_input`; an `AppError` keeps
+- [x] `src/server/route.test.ts`: bad input gives 400 with `invalid_input`; an `AppError` keeps
       its code and status; an unknown error gives 500 `internal` with a request id and no detail.
-- [ ] `src/server/env.test.ts`: a missing name fails with that name and no value.
+- [x] `src/server/env.test.ts`: a missing name fails with that name and no value.
 
 - [ ] `src/lib/url.test.ts`: adds https, strips paths and `www`, rejects non-http schemes, rejects
       `localhost`, `127.0.0.1`, `10.x`, `172.16.x`, `192.168.x`, `169.254.169.254`, IPv6 loopback
@@ -726,3 +726,7 @@ and Google AI Overviews. Running each question several times to average (the met
 - `Sun 13 Dec 2026, evening`: Abdullah said to begin. Git stays local until he names the repo;
   Vercel waits for the finished build (step 20a); Stripe CLI approved; "Engineering standards"
   section added. Build starts at step 1.
+- `Sun 13 Dec 2026, evening`: **step 1 done.** Next.js 16.5.1, React 19.3.1, TypeScript 5.9.3, Zod
+  4.6.7, Vitest 5.1.2. Typecheck, lint and build pass, 12 tests pass, `npm audit` finds 0.
+  Security headers seen on the production build. Env is checked per service on first use, so a
+  build needs no keys. Next: step 2.

@@ -227,3 +227,10 @@ before the step that uses it, as `CLAUDE.md` requires.
 - `Sun 13 Dec 2026`: **Impeccable's engine not downloaded.** It would fetch and run a program;
   Abdullah asked for the best and most token-efficient route, so its playbooks are followed by
   hand. Build path is code-first, his choice.
+- `Sun 13 Dec 2026, evening`: **TypeScript 5.9, not 7.** `eslint-config-next` 16.5.1 declares
+  support for versions below 6.1 only, and the Next.js starter itself installs 5.
+- `Sun 13 Dec 2026, evening`: **Content Security Policy without nonces.** Next.js applies nonces
+  only to pages rendered on each request, which would make the landing page slower. The cost is
+  allowing inline scripts; the cover is that model and website text is never rendered as HTML.
+- `Sun 13 Dec 2026, evening`: **Env checked per service on first use,** not all at start. A missing
+  Stripe key should break checkout with a clear message, not the free audit or the build.
