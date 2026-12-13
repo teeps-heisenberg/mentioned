@@ -12,7 +12,8 @@ import type { AppServices } from "./services";
 /**
  * `npm run demo`: every screen with no accounts and no keys. The businesses, answers and links
  * are invented. Type an address starting with "broken", "silent" or "partial" to see a site that
- * cannot be read, an assistant that never answers, and one answer that fails. "long" gives names
+ * cannot be read, an assistant that never answers, and one answer that fails. After paying for
+ * "partial" the fix list fails too, until it is asked for again. "long" gives names
  * and answers that are much longer than usual.
  */
 const ANSWERS = [
@@ -89,7 +90,43 @@ function patternFor(question: string, shift: number) {
   return PATTERNS[(all.indexOf(question) + shift) % PATTERNS.length] ?? FIRST_PATTERN;
 }
 
-const LONG_NAMES =Array.from(
+/** What a paid report tells the invented business to do. Each points at lines it is given. */
+function demoFixes(data: string) {
+  const asked = [...data.matchAll(/^(Q\d+): (.*?\?)/gm)].map(([, id = "", text = ""]) => ({
+    id,
+    text,
+  }));
+  const about = (words: RegExp) => asked.filter(({ text }) => words.test(text)).map(({ id }) => id);
+  return [
+    {
+      title: "Ask studioreview.example to add you to its booking app comparison",
+      how: "Write to the editor and offer a free account to try. Say which studios you suit best, and ask to be compared on setup time and on booking by link. Do not offer to pay for a place.",
+      because: ["S1"],
+    },
+    {
+      title: "Write a page that compares you with Matday",
+      how: "Use the question people ask as its heading and answer it in the first paragraph. Say honestly when Matday is the better choice, and when you are. Put the differences in a short table.",
+      because: about(/Matday|alternatives/),
+    },
+    {
+      title: "Say plainly who you are for on your home page",
+      how: "Open with the kind of studio you suit, in the words an owner would use. Follow it with real examples of studios that use you, and what they use you for.",
+      because: about(/small|teacher|studio with/),
+    },
+    {
+      title: "Explain how class packs and memberships work",
+      how: "Write one page for each, with a screenshot of what the student sees. Start with the answer, then show the steps in order.",
+      because: about(/packs|memberships|gift|trial/),
+    },
+    {
+      title: "Show how to take bookings without a website",
+      how: "Show your booking link on a page of its own, with a photo of it on a phone. Explain how a student pays, and what the studio sees afterwards.",
+      because: about(/without a website|spreadsheets/),
+    },
+  ];
+}
+
+const LONG_NAMES = Array.from(
   { length: 10 },
   (_, i) => `Northumberland & District Cooperative Scheduling Partnership ${i + 1}`,
 );
@@ -136,6 +173,7 @@ function demoPayments(call: CallFunction): Payments {
 const kept = globalThis as typeof globalThis & {
   mentionedDemo?: ReturnType<typeof createLocalDatabase>;
   mentionedDemoFailed?: boolean;
+  mentionedDemoNoList?: boolean;
 };
 
 const DEMO_MODEL = "demo with invented answers";
@@ -204,6 +242,13 @@ export async function demoServices(): Promise<AppServices> {
             kind: "best_for",
           })),
         };
+      }
+      if (name === "fixes") {
+        if (data.includes("partial") && !kept.mentionedDemoNoList) {
+          kept.mentionedDemoNoList = true;
+          throw new ProviderError("timeout");
+        }
+        return { fixes: demoFixes(data) };
       }
       if (data === LONG_ANSWER) return { businesses: LONG_NAMES };
       const known = [...ANSWERS, ...PATTERNS].find(({ text }) => text === data);

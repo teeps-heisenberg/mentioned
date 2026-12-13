@@ -57,6 +57,14 @@ export function useLiveReport(initial: ReportView) {
       canDescribe: false,
       canRetry: false,
       score: null,
+      fixes: null,
+      // What failed is about to be asked again.
+      questions: current.questions.map((question) => ({
+        ...question,
+        answers: question.answers.map((answer) =>
+          answer.status === "error" ? { ...answer, status: "pending" as const } : answer,
+        ),
+      })),
     }));
     setLost(false);
     setAttempt((count) => count + 1);

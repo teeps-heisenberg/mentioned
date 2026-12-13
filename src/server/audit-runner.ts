@@ -6,6 +6,7 @@ import { analyzeAnswer } from "./analyze";
 import type { CallFunction } from "./database";
 import { AppError } from "./errors";
 import type { fetchPage } from "./fetch-page";
+import { writeFixes } from "./fix-list";
 import { logger } from "./logger";
 import { callModel } from "./providers/call";
 import { ProviderError, type ModelProvider, type StructuredModel } from "./providers/types";
@@ -72,6 +73,14 @@ export async function runAudit(
       answers.map((answer) => ({ ...answer, status: answer.status === "ok" ? "ok" : "error" })),
     );
     if (score.answeredCount === 0) throw new ProviderError("unavailable");
+    if (isFull(final) && final.fixes === null) {
+      if (outOfTime()) {
+        await held.release();
+        logger.info("audit_paused", { requestId, auditId });
+        return;
+      }
+      await saveFixList(final, services, held);
+    }
     await held.finish(score);
     logger.info("audit_finished", {
       requestId,
@@ -134,6 +143,20 @@ async function prepare(publicId: string, services: Services, lease: Lease): Prom
 /** Anything but a free run was paid for. */
 function isFull({ run }: Report): boolean {
   return run.trigger !== "free";
+}
+
+/** Adds what to fix first. A report without it is still worth having, so a failure is not fatal. */
+async function saveFixList(report: Report, { reader }: Services, lease: Lease): Promise<void> {
+  const { profile, domain, questions } = report;
+  if (!profile) throw new Error("A report with answers has no profile");
+  try {
+    const { fixes, costUsd } = await writeFixes({ profile, domain, questions }, reader);
+    await lease.saveFixes(fixes, costUsd);
+  } catch (error) {
+    if (!(error instanceof ProviderError)) throw error;
+    logger.warn("fix_list_failed", { auditId: report.id, code: error.kind, error: error.cause });
+    await lease.saveFixes(null, error.costUsd);
+  }
 }
 
 function readBusiness(report: Report, { reader, fetchText }: Services) {

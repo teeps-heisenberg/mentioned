@@ -18,6 +18,7 @@ export type AnalyticsEvents = {
   report_shared: { method: "copy" | "device" };
   paywall_viewed: Record<never, never>;
   checkout_started: { product: Product };
+  full_report_viewed: Record<never, never>;
 };
 
 const EVENTS: Record<keyof AnalyticsEvents, true> = {
@@ -30,6 +31,7 @@ const EVENTS: Record<keyof AnalyticsEvents, true> = {
   report_shared: true,
   paywall_viewed: true,
   checkout_started: true,
+  full_report_viewed: true,
 };
 
 const PROPERTIES = new Set([

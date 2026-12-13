@@ -1,7 +1,14 @@
 import "server-only";
 import { z } from "zod";
 import { profileSchema, type Profile } from "@/lib/profile";
-import { answerViewSchema, questionViewSchema, reportStatusSchema, scoreSchema } from "@/lib/report-view";
+import {
+  answerViewSchema,
+  fixSchema,
+  questionViewSchema,
+  reportStatusSchema,
+  scoreSchema,
+  type Fix,
+} from "@/lib/report-view";
 import type { Score, Source } from "@/lib/score";
 import type { CallFunction } from "./database";
 import type { Question } from "./question-gen";
@@ -34,6 +41,7 @@ const reportSchema = z.object({
     }),
   ),
   score: scoreSchema.nullable(),
+  fixes: z.array(fixSchema).nullable(),
 });
 
 /** A report as stored. Holds the owner's device hash, so it must never be sent to a browser. */
@@ -171,6 +179,9 @@ export function createLease(call: CallFunction, auditId: string, runId: string) 
       }),
     saveAnswer: (answerId: string, answer: SavedAnswer) =>
       write("save_answer", { p_answer_id: answerId, p_answer: answer }),
+    /** Without fixes, only what the failed try cost is saved. */
+    saveFixes: (fixes: Fix[] | null, costUsd: number) =>
+      write("save_fixes", { p_run_id: runId, p_items: fixes, p_cost: costUsd }),
     finish: (score: Score) => write("finish_run", { p_run_id: runId, p_score: score }),
     fail: (errorCode: string, costUsd: number) =>
       write("fail_run", { p_run_id: runId, p_error_code: errorCode, p_cost: costUsd }),

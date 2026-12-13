@@ -147,7 +147,7 @@ function Words({ part, draw }: { part: Part; draw?: Draw }) {
   return href ? <OutsideLink href={href}>{words}</OutsideLink> : words;
 }
 
-function OutsideLink({ href, children }: { href: string; children: ReactNode }) {
+export function OutsideLink({ href, children }: { href: string; children: ReactNode }) {
   return (
     <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="link">
       {children}

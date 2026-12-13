@@ -30,6 +30,11 @@ const moreQuestions = Array.from({ length: 20 }, (_, i) => ({
   text: `Which booking tool suits hostel ${i + 1}?`,
   kind: "best_for",
 }));
+const fixes = ["Q1", "Q2", "Q3"].map((id, i) => ({
+  title: `Write about the ${["first", "second", "third"][i]} need`,
+  how: "Write one page that answers this question in its first paragraph, in plain words.",
+  because: [id],
+}));
 const ALL: ModelName[] = ["chatgpt", "claude", "gemini"];
 const reader = () =>
   fakeReader(({ name, data }) => {
@@ -37,6 +42,7 @@ const reader = () =>
     if (name === "questions") {
       return { questions: data.includes("hotel 1?") ? moreQuestions : questions };
     }
+    if (name === "fixes") return { fixes };
     return { businesses: ["Bolt"] };
   });
 
@@ -306,6 +312,54 @@ describe("the full report", () => {
     expect(await resumeRun(call, publicId, PER_DAY)).toBe("not_allowed");
     expect(await resumeRun(call, "nope", PER_DAY)).toBe("not_found");
   });
+
+  /** Nobody names the business, so there is something to fix. */
+  function ignored(writer: () => unknown) {
+    const shared = services({
+      reader: fakeReader((request) =>
+        request.name === "fixes"
+          ? writer()
+          : request.name === "businesses"
+            ? { businesses: ["Bolt"] }
+            : request.name === "business"
+              ? profile
+              : { questions: request.data.includes("hotel 1?") ? moreQuestions : questions },
+      ),
+      providers: (full) =>
+        (full ? ALL : ALL.slice(0, 1)).map((name) =>
+          fakeProvider(name, async () => ({ text: "Try Bolt." })),
+        ),
+    });
+    return shared;
+  }
+
+  it("writes what to fix for the buyer, and for nobody else", async () => {
+    const shared = ignored(() => ({ fixes }));
+    await runAudit(publicId, shared);
+    expect((await report()).fixes).toBeNull();
+    await pay();
+    await runAudit(publicId, shared);
+    const full = await report();
+    expect(full.fixes).toHaveLength(3);
+    expect(full.fixes?.[0]).toMatchObject({ questions: [1], sources: [], answers: 3 });
+    expect((await report(false)).fixes).toBeNull();
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("not_allowed");
+  });
+
+  it("finishes without the list when it cannot be written, and writes it when asked again", async () => {
+    let works = false;
+    const shared = ignored(() => ({ fixes: works ? fixes : [] }));
+    await runAudit(publicId, shared);
+    await pay();
+    await runAudit(publicId, shared);
+    expect(await report()).toMatchObject({ status: "done", fixes: null });
+
+    works = true;
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("resumed");
+    expect((await report()).status).toBe("running");
+    await runAudit(publicId, shared);
+    expect((await report()).fixes).toHaveLength(3);
+  }, 15_000);
 
   it("stops asking again after the daily limit", async () => {
     const { shared } = watched((name) => name === "claude");

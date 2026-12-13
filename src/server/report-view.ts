@@ -31,7 +31,8 @@ export function viewReport(
   const unchecked = report.questions.some(({ answers }) =>
     answers.some(({ status }) => status === "error"),
   );
-  const mayResume = paid && (failed || (full && report.status === "done" && unchecked));
+  const unfinished = full && report.status === "done" && (unchecked || report.fixes === null);
+  const mayResume = paid && (failed || unfinished);
   return {
     publicId: report.publicId,
     subject: report.profile?.name ?? report.domain ?? report.givenName ?? "",
@@ -69,5 +70,6 @@ export function viewReport(
       })),
     })),
     score: report.score,
+    fixes: report.fixes,
   };
 }

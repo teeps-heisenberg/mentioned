@@ -407,12 +407,13 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 11a. Paywall block with teaser facts. Stripe: checkout route, webhook with signature check and
       idempotent grant, entitlement route, return polling, cancelled state. Tests first for the
       webhook and entitlements. `payment_succeeded` server event.
-- [ ] 11b. The same path against Stripe itself in test mode, with `stripe listen`. Waits for the keys.
+- [ ] 11b. The same path against Stripe itself in test mode. Waits for the keys. **This is the proof
+      of Milestone B: on the local production build, with `stripe listen` running, the test card
+      pays and the full report unlocks in place.**
 - [x] 12. Anthropic and Google providers. Full run (20 questions, 3 models), resumable, unlocking
       in place after payment. Private link.
-- [ ] 13. Fix list and the three-model competitor leaderboard. **Milestone B: on the local
-      production build, with `stripe listen` running, the test card pays and the full report
-      unlocks in place.**
+- [x] 13. Fix list and the three-model competitor leaderboard. (The proof of Milestone B moved to
+      11b, because it needs the keys.)
 - [ ] 14. `docs/ARCHITECTURE.md` with a diagram, README first pass, measured cost per audit.
 
 **Milestone C: the tracker**
@@ -798,3 +799,14 @@ and Google AI Overviews. Running each question several times to average (the met
   375 (dark), 768 and 1440 (light). 364 tests pass. No call to OpenAI, Anthropic, Google, Stripe
   or Supabase has been made yet. New migration: `20261213220000_full_runs.sql`. **Waiting on
   Abdullah:** the env values. Then 11b and the first real run. Next to build: step 13.
+- `Sun 13 Dec 2026, night`: step 13 done on invented data. The paid report now starts with up to five
+  things to fix, each with the questions or sites it rests on, then a table of who each assistant
+  named with the reader in their place. The model only words the advice: code checks that the
+  evidence exists, counts the answers and sets the order. If the list cannot be written the report
+  still finishes and offers "Write the list". Looked at in the browser at 1440 in both themes,
+  768 in light and 375 in dark (the table at 375 in light too), with long names, a failed list and
+  a retry. A visitor who has not paid
+  is sent no list. `full_report_viewed` is in the code and has not been seen arriving in PostHog.
+  382 tests pass. The wording of real advice has not been judged, because no real model has written
+  any. New migration: `20261213230000_fix_lists.sql`. **Waiting on Abdullah:** the env values, then
+  11b and the first real run. Next to build: step 14.

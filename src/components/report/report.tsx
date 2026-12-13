@@ -19,6 +19,8 @@ import { listNames, longDate, numberWord } from "@/lib/words";
 import { Exchange } from "./answer";
 import { Compared } from "./compared";
 import { DescribeForm, type Description } from "./describe-form";
+import { FixList } from "./fix-list";
+import { Leaderboard } from "./leaderboard";
 import { NamedList } from "./named-list";
 import { Paywall } from "./paywall";
 import { PrivateLink } from "./private-link";
@@ -64,8 +66,9 @@ export function Report({
   useEffect(() => {
     if (status !== "done" || !score || seen.current === view.startedAt) return;
     seen.current = view.startedAt;
+    if (view.full) track("full_report_viewed", {});
     track("score_viewed", { mentioned: score.mentionedCount, answered: score.answeredCount });
-  }, [status, score, view.startedAt]);
+  }, [status, score, view.startedAt, view.full]);
 
   async function restart(description: Description | null): Promise<string | null> {
     const result = await postJson(
@@ -79,6 +82,25 @@ export function Report({
     else restarted(description !== null);
     return null;
   }
+
+  const unchecked = questions.some(({ answers }) => answers.some((one) => one.status === "error"));
+  const named = score ? (
+    <section className="bg-paper-sunk" aria-labelledby="named-title">
+      <div className="page grid gap-x-12 gap-y-16 py-24 lg:grid-cols-12 lg:py-32">
+        <div className="lg:col-span-8">
+          <h2 id="named-title" className="text-title font-extrabold">
+            {view.full ? "Who they named" : "Who ChatGPT named"}
+          </h2>
+          {view.full ? (
+            <Leaderboard score={score} you={name} models={ASSISTANTS} />
+          ) : (
+            <NamedList score={score} you={name} />
+          )}
+        </div>
+        <Looked sources={score.topSources} full={view.full} />
+      </div>
+    </section>
+  ) : null;
 
   return (
     <main>
@@ -96,7 +118,7 @@ export function Report({
           <Business key={view.startedAt} view={view} restart={restart} />
         ) : null}
         {view.full && score ? <PerAssistant score={score} /> : null}
-        {view.full && status === "done" && view.canRetry ? (
+        {view.full && status === "done" && view.canRetry && unchecked ? (
           <Again label="Ask again what failed" restart={restart} />
         ) : null}
         {status === "done" ? (
@@ -115,6 +137,30 @@ export function Report({
           onLeave={leave}
         />
       ) : null}
+
+      {view.full && status === "done" && score ? (
+        <section className="page py-14 lg:py-20" aria-labelledby="fix-title">
+          <h2 id="fix-title" className="text-title font-extrabold">
+            What to fix first
+          </h2>
+          {view.fixes ? (
+            <FixList
+              fixes={view.fixes}
+              questions={questions}
+              leftOut={score.answeredCount - score.mentionedCount}
+            />
+          ) : (
+            <>
+              <p className="mt-6 max-w-[40em]">
+                We could not write this list just now. Every answer below is saved.
+              </p>
+              {view.canRetry ? <Again label="Write the list" restart={restart} /> : null}
+            </>
+          )}
+        </section>
+      ) : null}
+
+      {view.full ? named : null}
 
       {view.full && questions.length > 0 ? (
         <section className="page py-10 lg:py-14" aria-label="The questions and answers">
@@ -137,19 +183,7 @@ export function Report({
         </section>
       ) : null}
 
-      {score ? (
-        <section className="bg-paper-sunk" aria-labelledby="named-title">
-          <div className="page grid gap-x-12 gap-y-16 py-24 lg:grid-cols-12 lg:py-32">
-            <div className="lg:col-span-8">
-              <h2 id="named-title" className="text-title font-extrabold">
-                {view.full ? "Who they named" : "Who ChatGPT named"}
-              </h2>
-              <NamedList score={score} you={name} />
-            </div>
-            <Looked sources={score.topSources} full={view.full} />
-          </div>
-        </section>
-      ) : null}
+      {view.full ? null : named}
 
       {status === "done" ? <Method view={view} /> : null}
     </main>
@@ -171,7 +205,12 @@ function Headline({ view }: { view: ReportView }): ReactNode {
       ? "Payment confirmed. Writing 15 more questions"
       : "Writing the questions a buyer would ask";
   }
-  if (status === "running" && view.full) return "Asking ChatGPT, Claude and Gemini";
+  if (status === "running" && view.full) {
+    const waiting = view.questions.some(({ answers }) =>
+      answers.some((answer) => answer.status === "pending"),
+    );
+    return waiting ? "Asking ChatGPT, Claude and Gemini" : "Writing what to fix first";
+  }
   if (status === "running") {
     return `Asking ChatGPT ${numberWord(view.questions.length)} questions`;
   }

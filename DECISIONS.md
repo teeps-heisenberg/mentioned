@@ -369,3 +369,12 @@ before the step that uses it, as `CLAUDE.md` requires.
   the purchase does.
 - `Sun 13 Dec 2026, night`: **Each assistant has its own line of four questions at a time.** A slow or broken one holds up
   only itself.
+- `Sun 13 Dec 2026, night`: **Every fix points at stored evidence, and code checks it.** The model picks from a numbered
+  list of questions and sites that left the business out. A fix with no real evidence, or with a
+  number or website we did not give it, is dropped. Code counts the answers and sets the order.
+- `Sun 13 Dec 2026, night`: **At most five fixes, and no promised results.** An owner can act on five. Nobody can honestly
+  say what one page will do to an assistant's answer.
+- `Sun 13 Dec 2026, night`: **The fix list comes first on the paid page,** then who was named, then the 20 questions. It is
+  the part someone can act on today.
+- `Sun 13 Dec 2026, night`: **A failed fix list does not fail the report.** The 60 answers are still worth reading. The page
+  says the list is missing and one button writes it.

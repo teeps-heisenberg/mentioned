@@ -57,6 +57,18 @@ export const scoreSchema = z.object({
   topSources: z.array(z.object({ domain: z.string(), answers: z.number() })),
 });
 
+/** One thing to do, with what it rests on. We count and link the evidence; a model only words it. */
+export const fixSchema = z.object({
+  title: z.string(),
+  how: z.string(),
+  /** Positions of the questions it answers. */
+  questions: z.array(z.number()),
+  /** Sites the assistants used in answers that left the business out. */
+  sources: z.array(z.string()),
+  /** How many of the answers that left the business out it is about. */
+  answers: z.number(),
+});
+
 export const reportStatusSchema = z.enum(["reading", "questions", "running", "done", "failed"]);
 
 export const reportViewSchema = z.object({
@@ -80,6 +92,8 @@ export const reportViewSchema = z.object({
   finishedAt: z.string().nullable(),
   questions: z.array(questionViewSchema),
   score: scoreSchema.nullable(),
+  /** What to do first. Null until a paid run has written it, and always null for a free one. */
+  fixes: z.array(fixSchema).nullable(),
 });
 
 /** What a viewer has paid for, and the key that opens it on another device. */
@@ -90,6 +104,7 @@ export const accessSchema = z.object({
 });
 
 export type Access = z.infer<typeof accessSchema>;
+export type Fix = z.infer<typeof fixSchema>;
 export type ReportView = z.infer<typeof reportViewSchema>;
 export type QuestionView = z.infer<typeof questionViewSchema>;
 export type AnswerView = z.infer<typeof answerViewSchema>;
