@@ -1,0 +1,222 @@
+import "server-only";
+import { brandVariants } from "@/lib/brand";
+import { isFinished } from "@/lib/report-view";
+import { scoreRun, type ModelName } from "@/lib/score";
+import { analyzeAnswer } from "./analyze";
+import type { CallFunction } from "./database";
+import { AppError } from "./errors";
+import type { fetchPage } from "./fetch-page";
+import { logger } from "./logger";
+import { callModel } from "./providers/call";
+import { ProviderError, type ModelProvider, type StructuredModel } from "./providers/types";
+import { writeQuestions } from "./question-gen";
+import { createLease, getReport, LeaseLostError, type Lease, type Report } from "./report-store";
+import { describedProfile, siteProfile } from "./site-reader";
+
+const FREE_QUESTIONS = 5;
+const AT_ONCE = 4;
+const HEARTBEAT_MS = 10_000;
+/** After this many failures in one run an assistant is not asked again. */
+const MAX_FAILURES = 3;
+/** Leaves room to finish the calls already made before the platform ends the request. */
+const STOP_AFTER_MS = 240_000;
+
+export type Services = {
+  call: CallFunction;
+  reader: StructuredModel;
+  providers: readonly ModelProvider[];
+  fetchText?: typeof fetchPage;
+};
+
+/**
+ * Does whatever is left to do for a report, then saves the result. Safe to call at any time and
+ * from several requests at once: only the holder of the lease works, and finished steps are kept,
+ * so a run that was cut off continues where it stopped. Never throws.
+ */
+export async function runAudit(
+  publicId: string,
+  services: Services,
+  { requestId, stopAfterMs = STOP_AFTER_MS }: { requestId?: string; stopAfterMs?: number } = {},
+): Promise<void> {
+  const started = performance.now();
+  const outOfTime = () => performance.now() - started > stopAfterMs;
+  let auditId: string | undefined;
+  let lease: Lease | undefined;
+  let heartbeat: NodeJS.Timeout | undefined;
+
+  try {
+    const report = await getReport(services.call, publicId);
+    if (!report || isFinished(report.status)) return;
+    auditId = report.id;
+
+    const held = createLease(services.call, report.id, report.run.id);
+    if (!(await held.take())) return;
+    lease = held;
+    // A missed beat is not an error here: the next write finds out whether the lease is gone.
+    heartbeat = setInterval(() => void held.renew().catch(() => {}), HEARTBEAT_MS);
+
+    const prepared = await prepare(publicId, services, held);
+    await answerAll(prepared, services, held, outOfTime);
+
+    const final = await reload(publicId, services);
+    const answers = final.questions.flatMap((question) => question.answers);
+    if (answers.some(({ status }) => status === "pending")) {
+      await held.release();
+      logger.info("audit_paused", { requestId, auditId });
+      return;
+    }
+    const score = scoreRun(
+      answers.map((answer) => ({ ...answer, status: answer.status === "ok" ? "ok" : "error" })),
+    );
+    if (score.answeredCount === 0) throw new ProviderError("unavailable");
+    await held.finish(score);
+    logger.info("audit_finished", {
+      requestId,
+      auditId,
+      count: score.answeredCount,
+      durationMs: Math.round(performance.now() - started),
+    });
+  } catch (error) {
+    if (error instanceof LeaseLostError) {
+      logger.info("audit_lease_lost", { requestId, auditId });
+      return;
+    }
+    const code =
+      error instanceof AppError
+        ? error.code
+        : error instanceof ProviderError
+          ? "provider_failed"
+          : "internal";
+    logger.error("audit_failed", { requestId, auditId, code, error });
+    const costUsd = error instanceof ProviderError ? error.costUsd : 0;
+    await lease?.fail(code, costUsd).catch((cause: unknown) => {
+      logger.error("audit_failure_not_saved", { requestId, auditId, error: cause });
+    });
+  } finally {
+    clearInterval(heartbeat);
+  }
+}
+
+async function reload(publicId: string, { call }: Services): Promise<Report> {
+  const report = await getReport(call, publicId);
+  if (!report) throw new LeaseLostError();
+  return report;
+}
+
+/** Makes sure the report has a profile and its questions. */
+async function prepare(publicId: string, services: Services, lease: Lease): Promise<Report> {
+  // Read again: another worker may have finished a step before we took over.
+  const report = await reload(publicId, services);
+
+  let { profile } = report;
+  if (!profile) {
+    const read = await readBusiness(report, services);
+    profile = read.profile;
+    await lease.saveProfile(profile, read.costUsd);
+  }
+  if (report.questions.length > 0) return report;
+
+  const { questions, costUsd } = await writeQuestions(
+    { profile, domain: report.domain },
+    services.reader,
+    { count: FREE_QUESTIONS },
+  );
+  const models = services.providers.map(({ name, modelId }) => ({ name, modelId }));
+  await lease.saveQuestions(questions, models, costUsd);
+  return reload(publicId, services);
+}
+
+function readBusiness(report: Report, { reader, fetchText }: Services) {
+  const { givenName, description, url } = report;
+  if (givenName && description) return describedProfile({ name: givenName, description }, reader);
+  if (url) return siteProfile(url, reader, { fetchText });
+  throw new Error("A report has neither a website nor a description");
+}
+
+/** Asks every waiting question, a few at a time. A failed answer is saved as failed. */
+async function answerAll(
+  report: Report,
+  services: Services,
+  lease: Lease,
+  outOfTime: () => boolean,
+): Promise<void> {
+  const waiting = report.questions.flatMap((question) =>
+    question.answers
+      .filter(({ status }) => status === "pending")
+      .map((answer) => ({ answer, question: question.text })),
+  );
+  const names = brandVariants(report.profile?.name ?? "", report.domain);
+  const failures = new Map<ModelName, number>();
+  const failuresOf = (model: ModelName) => failures.get(model) ?? 0;
+  let stopped = false;
+
+  async function worker() {
+    for (let next = waiting.shift(); next && !stopped; next = waiting.shift()) {
+      if (outOfTime()) return;
+      const { answer, question } = next;
+      const provider = services.providers.find(({ name }) => name === answer.model);
+      const result =
+        provider && failuresOf(answer.model) < MAX_FAILURES
+          ? await answerOne(question, provider, names, services.reader)
+          : unanswered("skipped", 0, 0);
+      if (result.status === "error") {
+        failures.set(answer.model, failuresOf(answer.model) + 1);
+      }
+      await lease.saveAnswer(answer.id, result);
+    }
+  }
+
+  try {
+    await Promise.all(Array.from({ length: AT_ONCE }, worker));
+  } finally {
+    stopped = true;
+  }
+}
+
+async function answerOne(
+  question: string,
+  provider: ModelProvider,
+  names: readonly string[],
+  reader: StructuredModel,
+) {
+  const started = performance.now();
+  const elapsed = () => Math.round(performance.now() - started);
+  let spent = 0;
+  try {
+    const answer = await callModel((options) => provider.ask(question, options));
+    spent = answer.costUsd;
+    const latencyMs = elapsed();
+    const { costUsd, ...verdict } = await analyzeAnswer(answer.text, names, reader);
+    return {
+      status: "ok" as const,
+      text: answer.text,
+      ...verdict,
+      sources: answer.sources,
+      latencyMs,
+      ...answer.usage,
+      costUsd: spent + costUsd,
+      error: null,
+    };
+  } catch (error) {
+    if (!(error instanceof ProviderError)) throw error;
+    logger.warn("answer_failed", { model: provider.name, code: error.kind, error: error.cause });
+    return unanswered(error.kind, elapsed(), spent + error.costUsd);
+  }
+}
+
+function unanswered(error: string, latencyMs: number, costUsd: number) {
+  return {
+    status: "error" as const,
+    text: null,
+    mentioned: null,
+    position: null,
+    competitors: [],
+    sources: [],
+    latencyMs,
+    tokensIn: 0,
+    tokensOut: 0,
+    searches: 0,
+    costUsd,
+    error,
+  };
+}

@@ -41,3 +41,11 @@ export const supabaseEnv = lazyEnv(
 );
 
 export const openaiEnv = lazyEnv(z.object({ OPENAI_API_KEY: z.string().min(1) }));
+
+/** Limits and the key for hashing visitor details. */
+export const limitsEnv = lazyEnv(
+  z.object({
+    HASH_SECRET: z.string().min(32),
+    DAILY_BUDGET_USD: z.coerce.number().positive(),
+  }),
+);

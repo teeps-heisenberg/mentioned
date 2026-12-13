@@ -33,6 +33,8 @@ const nextConfig: NextConfig = {
   // The rules for coding agents live in CLAUDE.md, so Next.js should not write an AGENTS.md.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  // Loads its own files from disk. Only the local demo uses it, never a production build.
+  serverExternalPackages: ["@electric-sql/pglite"],
   turbopack: {
     rules: {
       "*.css": {

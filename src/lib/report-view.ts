@@ -1,0 +1,80 @@
+import { z } from "zod";
+import { profileSchema } from "./profile";
+import type { ModelName } from "./score";
+
+/** What a browser gets to see of a report. The server builds it, the page checks it. */
+
+const modelName = z.enum(["chatgpt", "claude", "gemini"]);
+
+/** What people call each assistant, which is not the model's technical name. */
+export const MODEL_LABEL: Record<ModelName, string> = {
+  chatgpt: "ChatGPT",
+  claude: "Claude",
+  gemini: "Gemini",
+};
+
+export const sourceSchema = z.object({ url: z.string(), title: z.string() });
+
+export const answerViewSchema = z.object({
+  model: modelName,
+  modelId: z.string(),
+  status: z.enum(["pending", "ok", "error"]),
+  text: z.string().nullable(),
+  mentioned: z.boolean().nullable(),
+  position: z.number().nullable(),
+  competitors: z.array(z.string()),
+  sources: z.array(sourceSchema),
+});
+
+export const questionViewSchema = z.object({
+  id: z.string(),
+  position: z.number(),
+  text: z.string(),
+  answers: z.array(answerViewSchema),
+});
+
+const modelCount = z.object({ mentioned: z.number(), answered: z.number() });
+
+export const scoreSchema = z.object({
+  mentionedCount: z.number(),
+  answeredCount: z.number(),
+  perModel: z.partialRecord(modelName, modelCount),
+  competitorShare: z.array(
+    z.object({
+      name: z.string(),
+      answers: z.number(),
+      share: z.number(),
+      perModel: z.partialRecord(modelName, z.number()),
+    }),
+  ),
+  topSources: z.array(z.object({ domain: z.string(), answers: z.number() })),
+});
+
+export const reportStatusSchema = z.enum(["reading", "questions", "running", "done", "failed"]);
+
+export const reportViewSchema = z.object({
+  publicId: z.string(),
+  /** The website, or the name of a business that was described. */
+  subject: z.string(),
+  domain: z.string().nullable(),
+  status: reportStatusSchema,
+  /** Why it stopped, in words for the reader. */
+  problem: z.object({ code: z.string(), message: z.string() }).nullable(),
+  profile: profileSchema.nullable(),
+  isSample: z.boolean(),
+  /** This viewer may say what the business is in their own words. */
+  canDescribe: z.boolean(),
+  canRetry: z.boolean(),
+  startedAt: z.string(),
+  finishedAt: z.string().nullable(),
+  questions: z.array(questionViewSchema),
+  score: scoreSchema.nullable(),
+});
+
+export type ReportView = z.infer<typeof reportViewSchema>;
+export type QuestionView = z.infer<typeof questionViewSchema>;
+export type AnswerView = z.infer<typeof answerViewSchema>;
+
+export function isFinished(status: ReportView["status"]): boolean {
+  return status === "done" || status === "failed";
+}

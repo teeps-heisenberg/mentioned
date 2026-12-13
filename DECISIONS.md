@@ -289,3 +289,22 @@ before the step that uses it, as `CLAUDE.md` requires.
 - `Sun 13 Dec 2026, evening`: **Five questions or none.** If the model cannot write enough usable
   questions in two tries the report fails with a clear message. A score out of 3 must not look
   like a score out of 5.
+- `Sun 13 Dec 2026, evening`: **One worker per report, holding a 30 second lease,** instead of taking
+  answers one by one. Every write checks the lease in the same transaction. It covers two tabs, a
+  crash and a restart with one rule, and needs less code.
+- `Sun 13 Dec 2026, evening`: **The stream sends the whole report whenever it changes,** read from the
+  database about every 0.7 s. Reconnecting needs no "where was I" logic, and a friend with the link
+  watches the same thing live. The cost is a small read per viewer per 0.7 s while a report runs.
+- `Sun 13 Dec 2026, evening`: **Work continues if the visitor closes the page,** so money already spent
+  on answers is not wasted.
+- `Sun 13 Dec 2026, evening`: **Every write is an SQL function called by name.** The tests and the demo
+  run the same SQL as production, with only the connection swapped.
+- `Sun 13 Dec 2026, evening`: **`npm run demo` runs the whole app with no accounts and no keys,** on an
+  in-memory Postgres with invented answers. A reviewer can see every screen in a minute. It only
+  works on the development server; the production build was searched and holds none of it.
+- `Sun 13 Dec 2026, evening`: **The per-answer cache was cut.** Questions are written fresh for each
+  report, so the same text almost never comes back. Reusing the whole report for a day covers it.
+- `Sun 13 Dec 2026, evening`: **"Fix it" and "Describe your business" are one form.** Both ask for a name
+  and a sentence. It replaces the planned profile editor.
+- `Sun 13 Dec 2026, evening`: **The model lists names; plain text matching decides the verdict.** So
+  "mentioned" can always be checked by reading the answer.

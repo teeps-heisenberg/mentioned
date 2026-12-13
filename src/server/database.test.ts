@@ -1,29 +1,11 @@
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
-import { PGlite } from "@electric-sql/pglite";
+import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, describe, expect, it } from "vitest";
+import { createLocalDatabase } from "./local-database";
 
 /**
- * Runs the real migration files on a real Postgres (PGlite, in this process), with the roles
- * Supabase provides. It proves the rules in the SQL itself, without needing a hosted project.
+ * Runs the real migration files on a real Postgres, with the roles Supabase provides. It proves
+ * the rules in the SQL itself, without needing a hosted project.
  */
-const MIGRATIONS = join(process.cwd(), "supabase", "migrations");
-
-const SUPABASE_BASICS = `
-  create role anon nologin;
-  create role authenticated nologin;
-  create role service_role nologin bypassrls;
-  grant usage on schema public to anon, authenticated, service_role;
-  create schema auth;
-  grant usage on schema auth to anon, authenticated, service_role;
-  create table auth.users (id uuid primary key);
-  create function auth.uid() returns uuid language sql stable
-    as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
-  -- What older Supabase projects do. The migration must be safe even so.
-  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
-  alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
-`;
-
 const TABLES = [
   "answers",
   "audits",
@@ -79,11 +61,7 @@ function recordPurchase(eventId: string, overrides: Record<string, unknown> = {}
 }
 
 beforeAll(async () => {
-  db = new PGlite();
-  await db.exec(SUPABASE_BASICS);
-  for (const file of readdirSync(MIGRATIONS).sort()) {
-    await db.exec(readFileSync(join(MIGRATIONS, file), "utf8"));
-  }
+  ({ db } = await createLocalDatabase());
 
   await db.query("insert into auth.users (id) values ($1), ($2)", [USER_A, USER_B]);
   const audit = await db.query<{ id: string }>(
@@ -103,8 +81,8 @@ beforeAll(async () => {
   );
   const runId = run.rows[0]?.id;
   await db.query(
-    `insert into public.answers (run_id, question_id, model, model_id, cache_key)
-     values ($1, $2, 'chatgpt', 'test-model', 'key')`,
+    `insert into public.answers (run_id, question_id, model, model_id)
+     values ($1, $2, 'chatgpt', 'test-model')`,
     [runId, question.rows[0]?.id],
   );
   await db.query(
@@ -155,6 +133,16 @@ describe("who can read and write", () => {
     await expect(as("anon", hit)).rejects.toThrow(/permission denied/);
     await expect(as("authenticated", hit, USER_A)).rejects.toThrow(/permission denied/);
     await expect(as("service_role", hit)).resolves.toBeDefined();
+  });
+
+  it("has no function a visitor or a signed-in user can call", async () => {
+    const result = await db.query(
+      `select proname from pg_proc where pronamespace = 'public'::regnamespace
+       and (has_function_privilege('anon', oid, 'execute')
+         or has_function_privilege('authenticated', oid, 'execute')
+         or not has_function_privilege('service_role', oid, 'execute'))`,
+    );
+    expect(result.rows).toEqual([]);
   });
 
   it("lets the server read every table", async () => {

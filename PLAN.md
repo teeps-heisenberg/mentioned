@@ -145,7 +145,7 @@ no commits, no remote, no `.gitignore`.
 | `stripe.webhooks.generateTestHeaderString` exists in stripe 23 (for the webhook test) | step 11 | installed package types |
 | Stripe CLI install command on Windows and `stripe listen --forward-to` flags | step 11 | Stripe CLI docs. Abdullah approved installing it (13 Dec); he runs `stripe login` |
 | Stripe Customer Portal set-up in test mode | step 15 | Stripe docs |
-| Header Vercel uses for the client IP | step 8 | Vercel request headers docs |
+| Resolved: `x-vercel-forwarded-for`, same value as `x-forwarded-for`, which Vercel overwrites | step 8 | Vercel request headers docs |
 | Timeout option name in `@google/genai` 3.x | step 12 | installed package types |
 | Gemini free tier limits | not needed | the plan uses the paid tier for grounding |
 | Competitor prices in `DECISIONS.md` | the note and Loom | re-open each pricing page before quoting it publicly |
@@ -169,7 +169,7 @@ Scaffold: Next.js 16 App Router, TypeScript, Tailwind 4, ESLint, `src/` director
 | `/pricing` | Two options side by side in plain words. Buttons need an audit, so without one they lead to `/`. |
 | `POST /api/audits` | Validate the URL (Zod), SSRF check, rate limit, same-domain-same-day reuse, create the audit, set the device cookie, return `publicId`. Also accepts "describe your business" text instead of a URL. |
 | `GET /api/audits/[publicId]/stream` | Server-Sent Events. Does the pending work for this audit (read site, questions, answers, score) and pushes each result as it lands. Resumable: work state lives in the database. `maxDuration = 300`. |
-| `PATCH /api/audits/[publicId]/profile` | One correction of the business summary by the device that created the audit; restarts the free run. |
+| `POST /api/audits/[publicId]/restart` | For the device that made the report: try again after a failure, or run again with the owner's own description (once, if a profile was already shown). At most 4 runs. |
 | `GET /api/audits/[publicId]/entitlement` | What this viewer may see. Polled after returning from Checkout. |
 | `POST /api/stripe/checkout` | Creates a Checkout Session. Body: `publicId` and `product` only. Price ids come from server env. |
 | `POST /api/stripe/webhook` | Verifies the signature on the raw body, then grants or revokes access. The only place access is granted. |
@@ -307,7 +307,6 @@ Products, created by Abdullah in the Stripe test dashboard: "Full report" $19 on
   try again and links the sample report.
 - Daily budget: when today's stored `cost_usd` total passes `DAILY_BUDGET_USD`, new free audits
   get a friendly "back tomorrow" message. Paid runs are not blocked.
-- Answer cache: same model id, question text and UTC day reuses the stored answer.
 - Estimated cost from list prices (to be replaced by measured numbers): free audit about $0.06,
   full report about $0.80, tracker about $3.40 a month. Against $19 and $29.
 - IPs and device tokens are stored only as HMAC hashes.
@@ -393,8 +392,9 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       tested with the network stubbed. The real call waits for `OPENAI_API_KEY`.)
 - [x] 6. Site reader with the SSRF guard and the "describe your business" fallback.
 - [x] 7. Question generator (5 free questions).
-- [ ] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
-      route with the runner and analysis. Prove with `curl` that events arrive one by one.
+- [x] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
+      route with the runner and analysis. Prove with `curl` that events arrive one by one. (Done
+      on `npm run demo`, with invented answers. A real run waits for the Supabase and OpenAI keys.)
 - [ ] 9. Report page: running state, score, per-question detail, recommended instead, sources,
       method line (models, date, questions, runs). Loading, partial, error and rate-limit states.
       Screenshots at 375 and 1440 px into `qa/`, review against the `brief/DESIGN.md` gate, fix.
@@ -549,7 +549,7 @@ Logic gets a test first. Files and cases:
       tracker features but a separate report purchase still unlocks the report.
 - [x] `src/lib/cost.test.ts`: tokens and searches to dollars from the price table.
 - [x] `src/lib/teasers.test.ts`: facts come only from stored free-run data.
-- [ ] `src/server/audit-runner.test.ts` (fake provider): one failing model does not fail the
+- [x] `src/server/audit-runner.test.ts` (fake provider): one failing model does not fail the
       audit; retry once on 429; timeout is stored as an error; an already answered pair is not
       called again.
 - [ ] Webhook (`src/app/api/stripe/webhook/route.test.ts`): valid signature grants once; the
@@ -755,3 +755,9 @@ and Google AI Overviews. Running each question several times to average (the met
 - `Sun 13 Dec 2026, evening`: **step 7 done.** Page reader tried on four real sites (0.6 to 0.9 s each);
   `localtest.me`, a public name that points at this machine, was refused. The question writer is
   tested with a fake model only. Next: step 8.
+- `Sun 13 Dec 2026, evening`: **step 8 built, real run pending.** Create, stream, restart, runner,
+  limits. 257 tests pass; the runner's tests use the real SQL. With `curl` on `npm run demo`:
+  answers arrived one by one from 6.9 s to 12.7 s, the same site reused its report, the fourth
+  check was refused. These are invented answers with made-up delays, not a speed measurement.
+  **Waiting on Abdullah:** Supabase keys and both migrations, `OPENAI_API_KEY`, `HASH_SECRET` (32
+  characters or more), `DAILY_BUDGET_USD`. Next: step 9.
