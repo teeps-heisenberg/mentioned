@@ -109,6 +109,23 @@ describe("analyzeMentions", () => {
     expect(analyzeMentions(text, acme, ["Big Bolt", "BigBolt"]).competitors).toEqual(["Big Bolt"]);
   });
 
+  it.each([
+    ["Calendly Free", "Calendly"],
+    ["Canva Pro plan", "Canva"],
+    ["Zoho Bookings Free", "Zoho Bookings"],
+    ["Google Workspace Individual plan", "Google Workspace"],
+    // Not a plan: these are what the product is called.
+    ["Final Cut Pro", "Final Cut Pro"],
+    ["Free", "Free"],
+  ])("lists %s as %s", (written, name) => {
+    expect(analyzeMentions(`Try ${written}.`, [], [written]).competitors).toEqual([name]);
+  });
+
+  it("lists a business once when the answer names two of its plans", () => {
+    const text = "Calendly Free is enough. Calendly works for teams too.";
+    expect(analyzeMentions(text, [], ["Calendly Free", "Calendly"]).competitors).toEqual(["Calendly"]);
+  });
+
   it("counts a mention even when the list of businesses is empty", () => {
     expect(analyzeMentions("Acme Tools.", acme, [])).toEqual({
       mentioned: true,

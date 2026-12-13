@@ -23,19 +23,21 @@ export function teaserFacts(
   const worked = answers.filter(({ status }) => status === "ok");
   const pages = new Set(worked.flatMap(({ sources }) => sources.map(({ url }) => url)));
   if (pages.size > 0) {
-    const read = `ChatGPT read ${pages.size} ${pages.size === 1 ? "page" : "pages"} to answer.`;
-    facts.push(domain ? `${read} ${ownPages([...pages], domain)}` : read);
+    // Found, not read: the list has every page its searches returned, quoted or not.
+    const found = `ChatGPT's searches found ${pages.size} ${pages.size === 1 ? "page" : "pages"}.`;
+    facts.push(domain ? `${found} ${ownPages([...pages], domain)}` : found);
   }
 
   return facts;
 }
 
+/** Names the site, because a business can have pages on an address we do not know about. */
 function ownPages(pages: readonly string[], domain: string): string {
   const own = pages.filter((page) => {
     const host = domainOf(page);
     return host === domain || host?.endsWith(`.${domain}`);
   }).length;
-  if (own === 0) return pages.length === 1 ? "It was not yours." : "None of them was yours.";
-  if (pages.length === 1) return "It was yours.";
-  return own === 1 ? "1 of them was yours." : `${own} of them were yours.`;
+  if (own === 0) return pages.length === 1 ? `It is not on ${domain}.` : `None of them is on ${domain}.`;
+  if (pages.length === 1) return `It is on ${domain}.`;
+  return `${own} of them ${own === 1 ? "is" : "are"} on ${domain}.`;
 }

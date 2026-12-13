@@ -23,9 +23,35 @@ describe("markUp", () => {
     expect(plain(blocks)).toEqual(["Top picks", "First line same paragraph", "One: good", "Two"]);
   });
 
-  it("keeps a table readable", () => {
-    const blocks = mark("| Tool | Price |\n|---|---|\n| Bolt | $5 |");
-    expect(plain(blocks)).toEqual(["Tool, Price", "Bolt, $5"]);
+  it("reads a table out row by row, with the heading of each column", () => {
+    const blocks = mark(
+      "| Tool | Best for | Why |\n|---|:---:|---|\n| **Bolt** | Teams | It is fast. |\n| Acme Tools | | Free |",
+      ["Bolt"],
+    );
+    expect(blocks.map(({ kind }) => kind)).toEqual(["item", "item"]);
+    expect(plain(blocks)).toEqual([
+      "Bolt. Best for: Teams. Why: It is fast.",
+      "Acme Tools. Why: Free.",
+    ]);
+    expect(marked(blocks)).toEqual([
+      ["instead", "Bolt"],
+      ["you", "Acme Tools"],
+    ]);
+  });
+
+  it("reads out a table that compares businesses side by side", () => {
+    const blocks = mark("Short version:\n| | Bolt | Acme Tools |\n|---|---|---|\n| Price | $5 | $4 |", ["Bolt"]);
+    expect(plain(blocks)).toEqual(["Short version:", "Price. Bolt: $5. Acme Tools: $4."]);
+  });
+
+  it("keeps lines with bars that are not a table", () => {
+    expect(plain(mark("| Bolt | $5 |"))).toEqual(["Bolt, $5"]);
+    expect(plain(mark("|---|---|"))).toEqual([]);
+  });
+
+  it("does not break a cell at a bar that belongs to its text", () => {
+    const blocks = mark("| Tool | Note |\n|---|---|\n| Bolt | this \\| that |");
+    expect(plain(blocks)).toEqual(["Bolt. Note: this | that."]);
   });
 
   it("makes web links clickable and drops tracking", () => {

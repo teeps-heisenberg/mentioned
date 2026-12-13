@@ -64,7 +64,7 @@ export function findEvidence(
     ...asked,
     ...sites.map(([source, lost], index) => ({
       id: `S${index + 1}`,
-      line: `S${index + 1}: ${source} was used in ${lost.size} of the answers that left it out.`,
+      line: `S${index + 1}: ${source} came up in the searches for ${lost.size} of the answers that left it out.`,
       question: null,
       source,
       lost,

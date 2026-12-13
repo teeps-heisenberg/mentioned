@@ -34,27 +34,27 @@ describe("teaserFacts", () => {
     );
   });
 
-  it("counts the different pages read and how many were yours", () => {
+  it("counts the different pages found and how many are on your site", () => {
     const answers = [
       answer({ sources: [page("https://g2.com/a"), page("https://www.acme.com/pricing")] }),
       answer({ sources: [page("https://g2.com/a"), page("https://blog.acme.com/x")] }),
     ];
     expect(teaserFacts(scoreRun(answers), answers, "acme.com")).toContain(
-      "ChatGPT read 3 pages to answer. 2 of them were yours.",
+      "ChatGPT's searches found 3 pages. 2 of them are on acme.com.",
     );
   });
 
-  it("says none of the pages were yours, and does not match a lookalike domain", () => {
+  it("says none of the pages are on your site, and does not match a lookalike domain", () => {
     const answers = [answer({ sources: [page("https://notacme.com/"), page("https://g2.com/")] })];
     expect(teaserFacts(scoreRun(answers), answers, "acme.com")).toContain(
-      "ChatGPT read 2 pages to answer. None of them was yours.",
+      "ChatGPT's searches found 2 pages. None of them is on acme.com.",
     );
   });
 
   it("does not talk about your pages when you gave a description, not a website", () => {
     const answers = [answer({ sources: [page("https://g2.com/")] })];
     expect(teaserFacts(scoreRun(answers), answers, null)).toEqual([
-      "ChatGPT read 1 page to answer.",
+      "ChatGPT's searches found 1 page.",
     ]);
   });
 

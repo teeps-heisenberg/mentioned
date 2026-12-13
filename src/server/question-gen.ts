@@ -28,9 +28,10 @@ const replySchema = z.object({
 function instructions(count: number, isLocal: boolean): string {
   return `Write ${count} different questions that a buyer would type into an AI assistant when they need what this business sells and have not chosen anyone yet. Each one must be a question whose natural answer names specific businesses or products.
 - best_for: "What is the best ... for ...?", with a real need, budget or situation.
-- comparison: weighs two or three well-known options in the category against each other.
+- comparison: asks how the leading options in the category compare for a real need. Never name any of them.
 - alternatives: asks for alternatives to one well-known competitor.
 ${isLocal ? "- local: names the town or region.\n" : ""}Start with two best_for, then one comparison, one alternatives${isLocal ? ", one local" : ""}, then mix them.
+Any business in the category must be able to be the answer, so never ask which of a few named ones is better.
 Never name this business, its website or anything that gives it away. Never assume it is good.
 Write the way people type: one plain sentence, under 20 words, no quotation marks.
 If there is a list called "Already asked", do not repeat or reword anything in it.`;
@@ -91,8 +92,22 @@ function usable(
       if (text.length < MIN_LENGTH || text.length > MAX_LENGTH) return false;
       if (kind === "local" && !rules.isLocal) return false;
       if (findMentions(text, rules.names).length > 0) return false;
+      if (isClosed(text)) return false;
       if (seen.has(key(text))) return false;
       seen.add(key(text));
       return true;
     });
+}
+
+/**
+ * "Is Trello or Asana better?" can only be answered with Trello or Asana. Asking it would count
+ * against everybody else, however good they are.
+ */
+function isClosed(text: string): boolean {
+  if (!/\b(?:vs|versus|compared?|comparison|better|difference)\b/i.test(text)) return false;
+  const names = text
+    // The first word has a capital whatever it is, unless the question starts with a name.
+    .replace(/^(?:how|is|are|which|what|who|should|does|do|can|between)\b/i, "")
+    .match(/(?<![\p{L}\p{N}])\p{Lu}\p{Ll}[\p{L}\p{N}.'’&-]*(?:\s+\p{Lu}\p{Ll}[\p{L}\p{N}.'’&-]*)*/gu);
+  return (names?.length ?? 0) > 1;
 }

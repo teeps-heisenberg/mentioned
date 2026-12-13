@@ -159,7 +159,7 @@ function Sources({ sources }: { sources: AnswerView["sources"] }) {
   return (
     <details className="group open:w-full">
       <summary className="link flex min-h-11 w-fit cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
-        {sources.length === 1 ? "The page it used" : `The ${sources.length} pages it used`}
+        {sources.length === 1 ? "The page it found" : `The ${sources.length} pages it found`}
       </summary>
       <ul className="pb-2">
         {sources.map(({ url, title }) => (

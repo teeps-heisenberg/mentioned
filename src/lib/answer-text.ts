@@ -29,21 +29,55 @@ function splitBlocks(answer: string): { kind: Block["kind"]; raw: string }[] {
     paragraph = [];
   };
 
-  for (const line of answer.split("\n").map((text) => text.trim())) {
+  const lines = answer.split("\n").map((text) => text.trim());
+  let columns: string[] | null = null;
+  for (const [index, line] of lines.entries()) {
+    if (!line.startsWith("|")) columns = null;
+    else if (!columns && TABLE_RULE.test(lines[index + 1] ?? "")) {
+      endParagraph();
+      columns = cellsOf(line);
+      continue;
+    }
     const heading = /^#{1,6}\s+(.+)$/.exec(line)?.[1];
     const item = /^(?:[-*+•]|\d{1,2}[.)])\s+(.+)$/.exec(line)?.[1];
     if (!line || /^[-*_|:\s]{3,}$/.test(line)) {
       endParagraph();
     } else if (heading || item || line.startsWith("|")) {
       endParagraph();
-      const cells = () => line.split("|").map((cell) => cell.trim()).filter(Boolean).join(", ");
-      blocks.push({ kind: heading ? "heading" : "item", raw: heading ?? item ?? cells() });
+      const row = () => (columns ? readRow(cellsOf(line), columns) : cellsOf(line).filter(Boolean).join(", "));
+      blocks.push({ kind: heading ? "heading" : "item", raw: heading ?? item ?? row() });
     } else {
       paragraph.push(line.replace(/^>\s*/, ""));
     }
   }
   endParagraph();
   return blocks;
+}
+
+/** The line of dashes that makes the line above it the headings of a table. */
+const TABLE_RULE = /^\|(?:\s*:?-+:?\s*\|)+$/;
+
+function cellsOf(line: string): string[] {
+  return line
+    .replace(/^\||(?<!\\)\|$/g, "")
+    .split(/(?<!\\)\|/)
+    .map((cell) => cell.replace(/\\\|/g, "|").trim());
+}
+
+/**
+ * One table row as a line of text: "Bolt. Best for: teams. Price: $5." A table with long cells
+ * does not fit a phone, and an answer is there to be read.
+ */
+function readRow(cells: readonly string[], columns: readonly string[]): string {
+  return cells
+    .map((cell, index) => {
+      if (!cell) return "";
+      const column = index > 0 ? columns[index] : "";
+      const words = column ? `${column}: ${cell}` : cell;
+      return /[.!?]\W{0,3}$/.test(words) ? words : `${words}.`;
+    })
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** Removes the markdown signs and remembers where the links were. */

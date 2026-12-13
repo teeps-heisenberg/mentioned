@@ -175,8 +175,8 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 
 ## What a report costs to make
 
-**Not measured yet.** No report has been made with real models. The cost of every call is stored, so
-the numbers are there as soon as there are real reports.
+**Not written down yet.** Two free reports have been made with ChatGPT, none with Claude or Gemini.
+The cost of every call is stored, and the costs page adds it up.
 
 What can be said from list prices (read on 13 December 2026, kept in
 [models.ts](../src/server/providers/models.ts)) and from the limits in the code is the price of the

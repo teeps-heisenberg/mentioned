@@ -28,7 +28,7 @@ const ANSWERS = [
     businesses: ["Tidemark", "Matday"],
   },
   {
-    question: "Is Matday or Fernbook better for someone who teaches alone?",
+    question: "Which booking app is enough for someone who teaches alone?",
     text: "If you teach alone, **Fernbook** is usually enough and costs less. Choose **Matday** if you expect to hire another teacher within a year, because it handles pay and shared calendars.",
     businesses: ["Fernbook", "Matday"],
   },

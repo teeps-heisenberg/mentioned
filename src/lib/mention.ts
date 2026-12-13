@@ -44,6 +44,20 @@ export function findMentions(text: string, variants: readonly string[]): Span[] 
 }
 
 /**
+ * "Calendly Free" and "Canva Pro plan" are plans. Counted as businesses of their own, they would
+ * take answers away from Calendly and Canva. "Pro" alone can be part of a product's real name.
+ */
+function withoutPlan(name: string): string {
+  return name
+    .trim()
+    .replace(
+      /\s+\(?(?:free|basic|starter|standard|individual|personal|pro|plus|premium|team|teams|business|enterprise)\s+(?:plan|tier|version|edition)\)?$/i,
+      "",
+    )
+    .replace(/\s+\(?free\)?$/i, "");
+}
+
+/**
  * The verdict for one answer. `businesses` is the list a model read out of the answer; a name
  * that is not really in the text is dropped, and so is any spelling of the reader's own name.
  */
@@ -57,11 +71,12 @@ export function analyzeMentions(
   const seen = new Set<string>();
 
   const others = businesses
+    .map(withoutPlan)
     .flatMap((name) => {
       const key = brandKey(name);
       const isOwn = ownKeys.has(key) || findMentions(name, variants).length > 0;
       const first = findMentions(text, [name])[0];
-      return key && !isOwn && first ? [{ name: name.trim(), key, start: first.start }] : [];
+      return key && !isOwn && first ? [{ name, key, start: first.start }] : [];
     })
     .sort((a, b) => a.start - b.start)
     .filter(({ key }) => !seen.has(key) && seen.add(key));

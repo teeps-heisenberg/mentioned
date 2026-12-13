@@ -834,3 +834,16 @@ and Google AI Overviews. Running each question several times to average (the met
   tracker and a failed check, and signing out. The amounts were invented, so no real margin is known
   yet. **Waiting on Abdullah:** a seventh migration (`20261214120000_costs.sql`) and, to
   open the page, `ADMIN_TOKEN`.
+- `Mon 14 Dec 2026, 03:20`: **first real free reports,** on the hosted database with real ChatGPT.
+  cal.com: named in 2 of 5 answers, 31 seconds. buttondown.com: 1 of 5. They worked, and showed six
+  things invented answers never could. All are fixed, with tests (470 pass):
+  1. A connection that stalls now and then ended a first check. Websites and reads from the database
+     are now given up early and tried once more. Saving is never repeated.
+  2. "Calendly Free" was counted as another business than Calendly.
+  3. "How do A, B and C compare" was asked, which nobody but A, B and C can win.
+  4. Tables, which real answers are full of, came out as lists of commas.
+  5. One price page was counted five times, because of partner codes in its address.
+  6. We said "read" and "used" about every page the searches returned, and "none was yours" about a
+     business with pages on a second address.
+  Not proven: a plan name in a new real answer, and the cleaner page count (both only in tests).
+  Still open: the real cost (14b), which Abdullah can read at `/admin`, then Claude, Gemini and Stripe.

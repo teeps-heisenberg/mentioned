@@ -78,7 +78,7 @@ function Reasons({
         {fix.sources.map((site) => (
           <li key={site} className="py-1.5">
             <OutsideLink href={`https://${site}`}>{site}</OutsideLink>
-            <span className="text-quiet">, a site they used</span>
+            <span className="text-quiet">, a site their searches found</span>
           </li>
         ))}
       </ul>

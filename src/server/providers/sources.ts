@@ -12,9 +12,19 @@ export function uniqueSources(found: readonly Source[]): Source[] {
   return [...byUrl.values()];
 }
 
-/** OpenAI adds utm_source=openai to links, which would make one page look like two. */
+/** What can decide which page an address opens, as in youtube.com/watch?v=... */
+const PAGE_PARAMETERS = new Set(["v", "id", "p", "t", "f", "page_id", "story_id", "article"]);
+
+/**
+ * Search results carry tracking tags, partner codes and places within a page. One real answer had
+ * the same price page five times because of them.
+ */
 function withoutTracking(link: string): string {
   const url = new URL(link);
-  url.searchParams.delete("utm_source");
+  for (const name of [...url.searchParams.keys()]) {
+    if (!PAGE_PARAMETERS.has(name.toLowerCase())) url.searchParams.delete(name);
+  }
+  url.hash = "";
+  url.pathname = url.pathname.replace(/\/{2,}/g, "/");
   return url.href;
 }

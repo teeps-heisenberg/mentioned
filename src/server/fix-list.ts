@@ -19,7 +19,7 @@ Write up to ${AT_MOST + 2} things to do. For each one:
 - because: the ids of the lines below that it answers, such as Q3 or S1. At least one.
 Use only the lines below. Never add a fact, number, price, feature or website that is not in them. Never say what the business already has or lacks, because you have not seen it. Never promise a result.
 Put questions about the same need into one item. Do not write the same advice twice.
-The S lines are sites the assistants used. Suggest asking to be listed or mentioned on one only if its name shows that it lists or reviews businesses, or is a community. If it looks like a competitor's own site, suggest covering the same ground on the business's own site instead.
+The S lines are sites that came up in the assistants' searches. Suggest asking to be listed or mentioned on one only if its name shows that it lists or reviews businesses, or is a community. If it looks like a competitor's own site, suggest covering the same ground on the business's own site instead.
 Never suggest fake or paid reviews, paid links, hidden text, or pages written for machines instead of buyers.
 Write for an owner who has never done marketing. No jargon.`;
 

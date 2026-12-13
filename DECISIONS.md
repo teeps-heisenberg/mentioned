@@ -414,3 +414,14 @@ before the step that uses it, as `CLAUDE.md` requires.
   hours, and changing the word signs everybody out. With no word set, the page does not exist.
 - `Sun 13 Dec 2026, night`: **Cut from the costs page:** date filters, charts and a way to change
   anything. Thirty days and four tables answer the question.
+- `Mon 14 Dec 2026, 03:20`: **No question may have a closed list of winners.** "Is Trello or Asana
+  better?" is a real buyer question, but it counts against everybody else, so the score would be
+  unfair by design. Comparison questions now ask about the category. "Alternatives to Trello" stays,
+  because anybody can be the answer.
+- `Mon 14 Dec 2026, 03:20`: **A plan is not a business.** "Calendly Free" counts as Calendly. Code does
+  this for clear cases only, since "Final Cut Pro" is a name and not a plan.
+- `Mon 14 Dec 2026, 03:20`: **Pages are "found", not "read" or "used".** OpenAI returns every page its
+  searches came across, and an answer quotes only a few. The page says what we know. Next, if there
+  is time: show the quoted pages apart from the rest.
+- `Mon 14 Dec 2026, 03:20`: **Tables are read out row by row,** "Bolt. Best for: teams. Price: $5.",
+  instead of drawn as tables. Real cells hold whole sentences, which do not fit a phone.

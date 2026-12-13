@@ -41,6 +41,28 @@ describe("writeQuestions", () => {
     expect(questions).toEqual(good.slice(0, 5));
   });
 
+  it("drops a question that only lets named businesses win", async () => {
+    const closed = [
+      "How do Calendly, Acuity Scheduling, and YouCanBookMe compare for client appointments?",
+      "Is Matday or Fernbook better for someone who teaches alone?",
+      "Trello vs Asana: which suits a small team?",
+      "How does Trello compare with Asana for a small team?",
+    ].map((text) => q(text, "comparison"));
+    const { questions } = await write([[...closed, ...good]]).result;
+    expect(questions).toEqual(good.slice(0, 5));
+  });
+
+  it("keeps questions where any business could be the answer", async () => {
+    const open = [
+      q("What are the best alternatives to Calendly for client meetings?", "alternatives"),
+      q("Which booking tools work well with Google Calendar and Zoom?"),
+      q("How do the leading CRMs compare for a small B2B company?", "comparison"),
+      q("Is there a better option than Calendly for a solo consultant?", "alternatives"),
+    ];
+    const { questions } = await write([[...open, ...good]]).result;
+    expect(questions).toEqual([...open, good[0]]);
+  });
+
   it("drops repeats, empty ones and ones that are far too long", async () => {
     const { questions } = await write([
       [good[0]!, q(good[0]!.text.toUpperCase()), q("Best?"), q(`${"a ".repeat(200)}?`), ...good],

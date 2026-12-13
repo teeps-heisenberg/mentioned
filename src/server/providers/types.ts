@@ -5,7 +5,7 @@ import type { ModelName, Source } from "@/lib/score";
 
 export type Answer = {
   text: string;
-  /** Every page the assistant says it used, cited ones first. */
+  /** Every page its searches returned, the ones it quoted first. */
   sources: Source[];
   usage: Usage;
   costUsd: number;
