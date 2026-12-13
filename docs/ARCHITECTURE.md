@@ -109,6 +109,7 @@ The daily call also finishes paid reports that stopped half way because nobody h
 | The browser that made the report | The same, and may correct the business description once |
 | The browser that paid, or one that opened the buyer's private link | Everything that was bought. For a tracker, also the trend and "Check again now" |
 | The browser that paid, and only that one | The billing page at Stripe. A private link is made to be passed on, and a billing page is not |
+| The owner, with the word in `ADMIN_TOKEN` | What everything cost, at `/admin`. Signed in for 12 hours, 10 tries per network per day. Without the setting the page does not exist |
 
 There are no accounts. A browser is recognised by a random cookie that scripts cannot read, and the
 database holds only a keyed hash of it. The private link carries the purchase id and our signature,
@@ -173,7 +174,7 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 ## What a report costs to make
 
 **Not measured yet.** No report has been made with real models. The cost of every call is stored, so
-the numbers come from one query once there are real reports.
+the numbers are there as soon as there are real reports.
 
 What can be said from list prices (read on 13 December 2026, kept in
 [models.ts](../src/server/providers/models.ts)) and from the limits in the code is the price of the
@@ -190,31 +191,9 @@ answer, and the calls that write the profile, the questions and the fix list. Th
 between $0.10 and $2.50 per million tokens, so we expect searches to be most of the bill. A call
 that fails and is tried again can cost twice.
 
-This query gives the real numbers. Run it in the Supabase SQL Editor:
-
-```sql
-select
-  trigger as run,
-  count(*) as runs,
-  round(avg(cost), 4) as average_usd,
-  round(max(cost), 4) as highest_usd,
-  round(avg(searches), 1) as average_searches,
-  round(avg(seconds)) as average_seconds
-from (
-  select
-    runs.id,
-    runs.trigger,
-    runs.cost_usd + coalesce(sum(answers.cost_usd), 0) as cost,
-    coalesce(sum(answers.searches), 0) as searches,
-    extract(epoch from runs.finished_at - runs.started_at) as seconds
-  from public.runs
-  left join public.answers on answers.run_id = runs.id
-  where runs.status = 'done'
-  group by runs.id
-) as finished
-group by trigger
-order by trigger;
-```
+The page at `/admin` adds up the real numbers for the last 30 days: what is left of each sale, what
+each kind of check and each assistant costs, and the whole cost of the latest reports. Its first
+table also answers whether a subscriber who checks again every day is sold at a loss.
 
 Two things hold the total down: a site is checked once a day however many people ask, and free
 checks stop when the day's spend reaches `DAILY_BUDGET_USD`.

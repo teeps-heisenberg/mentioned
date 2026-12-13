@@ -1,7 +1,7 @@
 import "server-only";
 import type { Services } from "./audit-runner";
 import { callSupabase } from "./database";
-import { limitsEnv, openaiEnv, paidModelsEnv, siteEnv, stripeEnv } from "./env";
+import { adminEnv, limitsEnv, openaiEnv, paidModelsEnv, siteEnv, stripeEnv } from "./env";
 import { createStripePayments } from "./payments/stripe";
 import type { Payments } from "./payments/types";
 import { createClaude } from "./providers/anthropic";
@@ -12,6 +12,8 @@ import type { ModelProvider } from "./providers/types";
 export type AppServices = Services & {
   hashSecret: string;
   dailyBudget: number;
+  /** Opens the costs page. Not set means there is no such page. */
+  adminToken: string | undefined;
   payments: Payments;
 };
 
@@ -35,6 +37,10 @@ export async function appServices(): Promise<AppServices> {
     providers: (full) => (full ? [chatgpt, ...paidOnly()] : [chatgpt]),
     hashSecret: HASH_SECRET,
     dailyBudget: DAILY_BUDGET_USD,
+    // Read when asked for, so a bad value breaks the costs page and nothing else.
+    get adminToken() {
+      return adminEnv().ADMIN_TOKEN;
+    },
     // Read on first use, so free reports work before payments are set up.
     get payments() {
       // Nothing is sold that this server could not deliver.

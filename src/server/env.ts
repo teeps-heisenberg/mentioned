@@ -60,6 +60,13 @@ export const stripeEnv = lazyEnv(
 /** What the daily call has to say to be let in. */
 export const cronEnv = lazyEnv(z.object({ CRON_SECRET: z.string().min(16) }));
 
+/** Opens the costs page. Without it there is no such page, so it may be left empty. */
+export const adminEnv = lazyEnv(
+  z.object({
+    ADMIN_TOKEN: z.preprocess((value) => value || undefined, z.string().min(16).optional()),
+  }),
+);
+
 /** Limits and the key for hashing visitor details. */
 export const limitsEnv = lazyEnv(
   z.object({

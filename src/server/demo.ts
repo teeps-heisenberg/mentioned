@@ -139,13 +139,20 @@ ${LONG_NAMES.map((name) => `- **${name}** is worth a look.`).join("\n")}
 
 Then there is Tidemark, which comes last. See https://example.com/${"a-very-long-path/".repeat(8)}`;
 
+/** What an invented answer "costs", so the costs page has something to add up. Not measured. */
+function madeUpCost(searches: number) {
+  const tokens = 0.002 + Math.random() * 0.004;
+  return { usage: { tokensIn: 0, tokensOut: 0, searches }, costUsd: searches * 0.01 + tokens };
+}
+const someSearches = () => 1 + Math.floor(Math.random() * 3);
+
 /** Seven made-up weeks, for addresses that start with "tracked", to show a line with some length. */
 const EARLIER_CHECKS = `
   with made_up (weeks, mentioned, answered) as (
     values (7, 9, 60), (6, 11, 60), (5, 10, 60), (4, 12, 58), (3, 17, 60), (2, 16, 60), (1, 21, 60)
   ), added as (
-    insert into public.runs (audit_id, trigger, status, started_at, finished_at)
-    select id, 'weekly', 'done', now() - make_interval(weeks => weeks), now() - make_interval(weeks => weeks)
+    insert into public.runs (audit_id, trigger, status, cost_usd, started_at, finished_at)
+    select id, 'weekly', 'done', 0.9 + mentioned * 0.01, now() - make_interval(weeks => weeks), now() - make_interval(weeks => weeks)
     from public.audits cross join made_up
     where id = $1 and domain like 'tracked%'
     returning id, started_at
@@ -231,6 +238,7 @@ const claude = fakeProvider(
     return {
       text: patternFor(question, 1 + drift()).text,
       sources: [{ url: "https://studioreview.example/booking-apps", title: "Booking apps compared" }],
+      ...madeUpCost(someSearches()),
     };
   },
   DEMO_MODEL,
@@ -239,7 +247,7 @@ const gemini = fakeProvider(
   "gemini",
   async (question) => {
     await delay(700 + Math.random() * 900);
-    return { text: patternFor(question, 3 + drift()).text };
+    return { text: patternFor(question, 3 + drift()).text, ...madeUpCost(0) };
   },
   DEMO_MODEL,
 );
@@ -252,6 +260,7 @@ export async function demoServices(): Promise<AppServices> {
     call,
     hashSecret: "demo-only-not-a-secret-demo-only-not-a-secret",
     dailyBudget: 1_000,
+    adminToken: "demo-only-admin-word",
     payments: demoPayments(local),
     async fetchText(url) {
       await delay(1_200);
@@ -311,6 +320,7 @@ export async function demoServices(): Promise<AppServices> {
             { url: "https://teachertools.example/students", title: "What students want" },
             ...(index % 2 ? [{ url: "https://forum.example/t/482", title: "" }] : []),
           ],
+          ...madeUpCost(someSearches()),
         };
       }, DEMO_MODEL),
       ...(full ? [claude, gemini] : []),

@@ -49,6 +49,9 @@ Addresses that start like this show the harder cases:
 
 On any other address that button ends the subscription.
 
+http://localhost:3182/admin shows what the models cost and what is left of each sale. The word is
+`demo-only-admin-word`. The amounts in the demo are invented.
+
 You get three checks a day, as a visitor would. Restart the demo for three more.
 
 ## Run it for real
@@ -73,6 +76,7 @@ You get three checks a day, as a visitor would. Restart the demo for three more.
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST` | Counting visits | Optional |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The check below | The app itself does not use it |
 | `CRON_SECRET` | The tracker | A random text of 16 characters or more. The daily call has to know it |
+| `ADMIN_TOKEN` | The costs page at `/admin` | Optional. A random text of 16 characters or more. Without it that page does not exist |
 
 **To pay on your own computer,** let the [Stripe CLI](https://docs.stripe.com/stripe-cli) pass
 Stripe's events on while the app runs. It prints the value for `STRIPE_WEBHOOK_SECRET`.

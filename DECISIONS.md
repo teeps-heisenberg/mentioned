@@ -404,3 +404,13 @@ before the step that uses it, as `CLAUDE.md` requires.
   a list of which questions changed. The count and its line answer the question people pay for.
 - `Sun 13 Dec 2026, night`: **Open question for Abdullah:** "Check again now" every day can cost more in
   searches ($12 to $36 a month) than the $29 it earns. Left as planned until the cost is measured.
+- `Sun 13 Dec 2026, night`: **The costs page starts with what is left of each sale,** not with charts.
+  The question it has to answer is whether a price is right. So it also has a line for the subscriber
+  who checks again every day, because that is the one who could cost more than they pay.
+- `Sun 13 Dec 2026, night`: **It calls nothing income.** Payments are in test mode, and the page says
+  so. What is left is worked out from the averages, before Stripe's fee, hosting and tax.
+- `Sun 13 Dec 2026, night`: **One word instead of an admin account.** There is one owner and one page
+  that changes nothing. The word is a setting, the cookie holds only a signature and ends after 12
+  hours, and changing the word signs everybody out. With no word set, the page does not exist.
+- `Sun 13 Dec 2026, night`: **Cut from the costs page:** date filters, charts and a way to change
+  anything. Thirty days and four tables answer the question.

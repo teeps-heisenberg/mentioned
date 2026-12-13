@@ -176,7 +176,7 @@ Scaffold: Next.js 16 App Router, TypeScript, Tailwind 4, ESLint, `src/` director
 | `POST /api/stripe/portal` | Opens the Stripe Customer Portal for a tracker subscriber (cancel, card). |
 | `GET /api/cron/weekly` | Daily Vercel cron; re-runs trackers that are 7 days old. Checks `Authorization: Bearer <CRON_SECRET>`. |
 | `POST /api/audits/[publicId]/check` | Tracker subscribers only: "Check again now", once a day. Lets a reviewer see the trend without waiting a week. |
-| `/admin` (cut line) | Cost per audit and margin, behind `ADMIN_TOKEN`. |
+| `/admin` | Cost per audit and margin, behind `ADMIN_TOKEN`. |
 | `/login`, `/auth/confirm`, `/reports` (cut line) | Magic-link sign-in to list paid reports on another device. |
 
 ### Server modules (`src/server/*`, each starts with `import "server-only"`)
@@ -348,7 +348,7 @@ Public: `NEXT_PUBLIC_SITE_URL`, `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABAS
 
 Server only: `SUPABASE_SECRET_KEY`, `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`,
 `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_REPORT`, `STRIPE_PRICE_TRACKER`,
-`CRON_SECRET`, `HASH_SECRET`, `DAILY_BUDGET_USD`. Cut line only: `ADMIN_TOKEN`, `RESEND_API_KEY`.
+`CRON_SECRET`, `HASH_SECRET`, `DAILY_BUDGET_USD`, `ADMIN_TOKEN` (optional). Cut line only: `RESEND_API_KEY`.
 
 ## Plan
 
@@ -427,7 +427,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 
 **Extras, in this order, each shipped whole or not at all**
 
-- [ ] 16. `/admin` cost and margin page.
+- [x] 16. `/admin` cost and margin page.
 - [ ] 17. Magic-link accounts with custom SMTP, `/reports`, and the email alert when the score
       changes.
 - [ ] 18. Competitor compare (up to 3).
@@ -827,3 +827,10 @@ and Google AI Overviews. Running each question several times to average (the met
   tried: real Stripe and its portal (15b), and Vercel's own daily call, which only runs once the
   site is live. **Waiting on Abdullah:** the env values, the sixth migration
   (`20261214090000_tracker.sql`), and the portal settings in Stripe's test mode.
+- `Sun 13 Dec 2026, night`: step 16 done. `/admin` shows what is left of each sale, what each kind of
+  check and each assistant costs, and the whole cost of the latest 25 reports.
+  446 tests pass, 33 of them new, and the build works.
+  Walked in the browser at 1440, 768 and 375 px: a wrong word, the empty page, the page with a
+  tracker and a failed check, and signing out. The amounts were invented, so no real margin is known
+  yet. **Waiting on Abdullah:** a seventh migration (`20261214120000_costs.sql`) and, to
+  open the page, `ADMIN_TOKEN`.
