@@ -143,7 +143,7 @@ no commits, no remote, no `.gitignore`.
 | Real cost per audit (the figures below are estimates from list prices) | step 8, 12 | recorded per answer in the database, shown in README |
 | `subscription_data.metadata` on Checkout Session create | step 15 | Stripe API reference |
 | `stripe.webhooks.generateTestHeaderString` exists in stripe 23 (for the webhook test) | step 11 | installed package types |
-| Stripe CLI install command on Windows and `stripe listen --forward-to` flags | step 11 | Stripe CLI docs. Abdullah approved installing it (13 Dec); he runs `stripe login` |
+| Resolved: `winget install Stripe.StripeCLI`, then `stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhook`. Current versions need `--all-snapshot` or `--events`. The signing secret stays the same between restarts | step 11 | Stripe CLI readme and `stripe listen` docs. Abdullah runs `stripe login` himself |
 | Stripe Customer Portal set-up in test mode | step 15 | Stripe docs |
 | Resolved: `x-vercel-forwarded-for`, same value as `x-forwarded-for`, which Vercel overwrites | step 8 | Vercel request headers docs |
 | Resolved: `config.abortSignal` per call, and `httpOptions.retryOptions.attempts: 1` to keep retries ours | step 12 | `@google/genai` 3.9.0 types |
