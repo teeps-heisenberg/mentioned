@@ -275,3 +275,11 @@ before the step that uses it, as `CLAUDE.md` requires.
 - `Sun 13 Dec 2026, evening`: **The SDK's own retries are off.** We retry once ourselves, so the limit,
   the logging and the cost are the same for all three providers. "No credit left" also arrives as a
   429 and is not retried.
+- `Sun 13 Dec 2026, evening`: **The private-address check runs inside the connection's own name
+  lookup.** Checking first and fetching after leaves a gap in which the name can change its answer.
+- `Sun 13 Dec 2026, evening`: **A very large page is cut at 1 MB, not refused.** The plan listed "too
+  large" as a failure, but the top of a home page already says what a business does.
+- `Sun 13 Dec 2026, evening`: **One new package, `htmlparser2`,** to turn a page into text. Doing it with
+  patterns can be made to hang by a hostile page; a test covers that.
+- `Sun 13 Dec 2026, evening`: **"Describe your business" asks for the name too,** because the name is
+  the thing we look for in the answers.

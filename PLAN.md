@@ -391,7 +391,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 5. `ModelProvider` interface, the fake provider, and the OpenAI provider with web search
       and sources. Prove it with one real call and record tokens, searches and cost. (Built and
       tested with the network stubbed. The real call waits for `OPENAI_API_KEY`.)
-- [ ] 6. Site reader with the SSRF guard and the "describe your business" fallback.
+- [x] 6. Site reader with the SSRF guard and the "describe your business" fallback.
 - [ ] 7. Question generator (5 free questions).
 - [ ] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
       route with the runner and analysis. Prove with `curl` that events arrive one by one.
@@ -749,3 +749,6 @@ and Google AI Overviews. Running each question several times to average (the met
   to fail. 178 tests pass in total. Next: step 5.
 - `Sun 13 Dec 2026, evening`: **step 5 built, real call pending.** `openai` 7.74.0 with the network
   stubbed in 16 tests. No call has been made to OpenAI yet: that needs `OPENAI_API_KEY`. Next: step 6.
+- `Sun 13 Dec 2026, evening`: **step 6 done.** `fetch-page.ts` and `site-reader.ts`. A test starts a real
+  server on this machine and shows it is never reached. Not tried on real websites yet; that comes
+  with the first real run in step 8. Next: step 7.
