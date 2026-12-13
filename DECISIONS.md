@@ -283,3 +283,9 @@ before the step that uses it, as `CLAUDE.md` requires.
   patterns can be made to hang by a hostile page; a test covers that.
 - `Sun 13 Dec 2026, evening`: **"Describe your business" asks for the name too,** because the name is
   the thing we look for in the answers.
+- `Sun 13 Dec 2026, evening`: **A question may never name the business.** "Is Acme good?" would always
+  mention Acme and make the score look better than it is. The code checks this; it does not trust
+  the instruction alone.
+- `Sun 13 Dec 2026, evening`: **Five questions or none.** If the model cannot write enough usable
+  questions in two tries the report fails with a clear message. A score out of 3 must not look
+  like a score out of 5.

@@ -392,7 +392,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       and sources. Prove it with one real call and record tokens, searches and cost. (Built and
       tested with the network stubbed. The real call waits for `OPENAI_API_KEY`.)
 - [x] 6. Site reader with the SSRF guard and the "describe your business" fallback.
-- [ ] 7. Question generator (5 free questions).
+- [x] 7. Question generator (5 free questions).
 - [ ] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
       route with the runner and analysis. Prove with `curl` that events arrive one by one.
 - [ ] 9. Report page: running state, score, per-question detail, recommended instead, sources,
@@ -752,3 +752,6 @@ and Google AI Overviews. Running each question several times to average (the met
 - `Sun 13 Dec 2026, evening`: **step 6 done.** `fetch-page.ts` and `site-reader.ts`. A test starts a real
   server on this machine and shows it is never reached. Not tried on real websites yet; that comes
   with the first real run in step 8. Next: step 7.
+- `Sun 13 Dec 2026, evening`: **step 7 done.** Page reader tried on four real sites (0.6 to 0.9 s each);
+  `localtest.me`, a public name that points at this machine, was refused. The question writer is
+  tested with a fake model only. Next: step 8.
