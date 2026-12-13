@@ -10,6 +10,8 @@ import { isPublicAddress, parseWebsite } from "@/lib/url";
 import { AppError } from "./errors";
 
 const MAX_REDIRECTS = 3;
+/** Most pages arrive within a second. One that takes this long has usually stalled for good. */
+const FIRST_TRY_MS = 4_000;
 const MAX_BYTES = 1_000_000;
 /** About 3,000 tokens. The top of a home page says what a business does. */
 const MAX_TEXT = 12_000;
@@ -23,12 +25,22 @@ type OpenPage = (url: string, signal: AbortSignal) => Promise<OpenedPage>;
  */
 export async function fetchPage(
   start: string,
-  { signal, open = openPage }: { signal: AbortSignal; open?: OpenPage },
+  {
+    signal,
+    open = openPage,
+    firstTryMs = FIRST_TRY_MS,
+  }: { signal: AbortSignal; open?: OpenPage; firstTryMs?: number },
 ): Promise<string> {
+  // A connection can stall half way on a site that is fine, and a new one then works at once.
+  const openTwice = (address: string) =>
+    open(address, AbortSignal.any([signal, AbortSignal.timeout(firstTryMs)])).catch((cause: unknown) => {
+      if (cause instanceof AppError || signal.aborted) throw cause;
+      return open(address, signal);
+    });
   let url = start;
   for (let hop = 0; hop <= MAX_REDIRECTS; hop++) {
     assertPublicWebsite(url);
-    const page = await open(url, signal).catch((cause: unknown) => {
+    const page = await openTwice(url).catch((cause: unknown) => {
       throw cause instanceof AppError ? cause : unreachable(cause);
     });
 

@@ -14,8 +14,18 @@ export class DatabaseError extends Error {
   }
 }
 
+/** These only read, so asking twice is safe. Anything that saves is asked once. */
+const READS = new Set(["get_report", "get_purchases", "get_costs"]);
+/** A read takes a fraction of a second. One that takes this long has usually stalled. */
+const FIRST_READ_MS = 3_000;
+
 export const callSupabase: CallFunction = async (name, args) => {
-  const { data, error } = await supabaseAdmin().rpc(name, args);
+  const ask = () => supabaseAdmin().rpc(name, args);
+  let { data, error } = READS.has(name)
+    ? await ask().abortSignal(AbortSignal.timeout(FIRST_READ_MS))
+    : await ask();
+  // No code means there was no answer from the database at all.
+  if (error && !error.code && READS.has(name)) ({ data, error } = await ask());
   if (error) throw new DatabaseError(name, new Error(`${error.code}: ${error.message}`));
   return data as unknown;
 };

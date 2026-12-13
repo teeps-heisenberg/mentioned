@@ -6,7 +6,8 @@ import { fetchPage } from "./fetch-page";
 import { callModel } from "./providers/call";
 import type { StructuredModel } from "./providers/types";
 
-const SITE_TIMEOUT_MS = 8_000;
+/** For everything: both tries and any redirects. */
+const SITE_TIMEOUT_MS = 12_000;
 /** Less than this is an empty shell or a "please wait" page. */
 const MIN_PAGE_TEXT = 30;
 

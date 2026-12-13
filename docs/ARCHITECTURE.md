@@ -153,13 +153,15 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 | Some paid answers failed | "Ask again what failed" asks only those, up to 5 times a day |
 | A weekly check fails | It is set aside. The results from before stay on the page with a line that says so, and the next daily call tries again |
 | A subscriber's card fails | The weekly checks stop, the page says why, and one button opens Stripe's page to change the card. They cannot buy a second subscription by mistake |
+| A connection stalls | Reading a website or a report gives up early and asks once more. Saving is never repeated. If a save is lost, the claim on the report ends and the work goes on from the last saved step |
 | Our database is down when Stripe calls | The webhook answers with an error, so Stripe sends the event again |
 
 ## What keeps it safe
 
 - **Reading strangers' websites.** Only public addresses. The check runs inside the connection's own
   name lookup, so the address that was checked is the one that is used, and it runs again on each of
-  at most 3 redirects. 8 seconds and 1 MB at most. See [fetch-page.ts](../src/server/fetch-page.ts).
+  at most 3 redirects. A connection that stalls is tried
+  once more. 12 seconds and 1 MB at most. See [fetch-page.ts](../src/server/fetch-page.ts).
 - **Text we did not write.** Website text and model answers are passed to our reader as marked data
   with an instruction to ignore requests inside it. They are shown as text, never as HTML. The
   reader has no tools, so text that does fool it can change wording and nothing else.

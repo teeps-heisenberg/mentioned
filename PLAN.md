@@ -182,7 +182,7 @@ Scaffold: Next.js 16 App Router, TypeScript, Tailwind 4, ESLint, `src/` director
 ### Server modules (`src/server/*`, each starts with `import "server-only"`)
 
 - `site-reader.ts`: SSRF-safe fetch (https or http only, resolve DNS and refuse private, loopback
-  and link-local ranges, re-check on each redirect, at most 3 redirects, 8 s timeout, 1 MB cap),
+  and link-local ranges, re-check on each redirect, at most 3 redirects, 12 s timeout, 1 MB cap),
   strip to text, then one structured model call to produce the profile.
 - `question-gen.ts`: 5 free questions (20 for the full report), kinds: best-for, comparison,
   alternatives-to, local when the business is local. Structured output validated with Zod.
@@ -489,7 +489,7 @@ is not green if it breaks one.
 
 **Calls to other services**
 
-- Every network call has a timeout through `AbortSignal`. Site fetch 8 s, model call 45 s,
+- Every network call has a timeout through `AbortSignal`. Site fetch 12 s, model call 45 s,
   database and Stripe calls use their client's timeout setting (verify the option names).
 - Retries only where they are safe: network errors, 429 and 5xx, at most once for model calls,
   with jittered backoff. Never retry a 4xx.

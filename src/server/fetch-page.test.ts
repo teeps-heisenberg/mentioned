@@ -2,6 +2,7 @@ import { createServer, type RequestListener, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { gzipSync } from "node:zlib";
 import { afterEach, describe, expect, it } from "vitest";
+import { AppError } from "./errors";
 import { fetchPage, openPage, pageText, type OpenedPage } from "./fetch-page";
 
 const signal = () => AbortSignal.timeout(3_000);
@@ -41,6 +42,52 @@ function web(pages: Record<string, OpenedPage>) {
   };
   return { open, visited };
 }
+
+describe("a connection that stalls", () => {
+  const ADDRESS = "https://acme.com/";
+  const stalls = (tries: number) => {
+    let count = 0;
+    const open = (_: string, signal: AbortSignal) => {
+      count += 1;
+      if (count > tries) return Promise.resolve(html("<p>We sell boats"));
+      return new Promise<OpenedPage>((_, reject) =>
+        signal.addEventListener("abort", () => reject(new Error("aborted"))),
+      );
+    };
+    return { open, count: () => count };
+  };
+
+  it("is given up early and tried once more", async () => {
+    const { open, count } = stalls(1);
+    const text = await fetchPage(ADDRESS, { signal: signal(), open, firstTryMs: 30 });
+    expect(text).toBe("We sell boats");
+    expect(count()).toBe(2);
+  });
+
+  it("is not tried a third time", async () => {
+    const { open, count } = stalls(9);
+    const read = fetchPage(ADDRESS, { signal: AbortSignal.timeout(120), open, firstTryMs: 30 });
+    await expect(read).rejects.toMatchObject({ code: "site_unreachable" });
+    expect(count()).toBe(2);
+  });
+
+  it("is not tried again for a private address or once the time is up", async () => {
+    let count = 0;
+    const refused = async () => {
+      count += 1;
+      throw new AppError("blocked_address", "No");
+    };
+    await expect(fetchPage(ADDRESS, { signal: signal(), open: refused })).rejects.toMatchObject({
+      code: "blocked_address",
+    });
+    expect(count).toBe(1);
+
+    const late = stalls(9);
+    const read = fetchPage(ADDRESS, { signal: AbortSignal.timeout(30), open: late.open });
+    await expect(read).rejects.toMatchObject({ code: "site_unreachable" });
+    expect(late.count()).toBe(1);
+  });
+});
 
 describe("openPage", () => {
   it("refuses a name that points at a private address, before connecting", async () => {
