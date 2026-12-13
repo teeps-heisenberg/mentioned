@@ -40,6 +40,12 @@ export function track<E extends keyof AnalyticsEvents>(event: E, properties: Ana
   void client.then((posthog) => posthog?.capture(event, properties));
 }
 
+/** Joins a payment, which only the server sees, to this visit. Never worth waiting long for. */
+export async function visitId(): Promise<string | null> {
+  const late = new Promise<null>((resolve) => setTimeout(() => resolve(null), 500));
+  return (await Promise.race([client ?? null, late]))?.get_distinct_id() ?? null;
+}
+
 let submittedAt: number | undefined;
 const reached = new Set<string>();
 

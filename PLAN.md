@@ -404,9 +404,10 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 
 **Milestone B: the paid report is live**
 
-- [ ] 11. Paywall block with teaser facts and `/pricing`. Stripe: checkout route, webhook with
-      signature check and idempotent grant, entitlement route, return polling, cancelled state.
-      Tests first for the webhook and entitlements. `payment_succeeded` server event.
+- [x] 11a. Paywall block with teaser facts. Stripe: checkout route, webhook with signature check and
+      idempotent grant, entitlement route, return polling, cancelled state. Tests first for the
+      webhook and entitlements. `payment_succeeded` server event.
+- [ ] 11b. The same path against Stripe itself in test mode, with `stripe listen`. Waits for the keys.
 - [ ] 12. Anthropic and Google providers. Full run (20 questions, 3 models), resumable, unlocking
       in place after payment. Private link.
 - [ ] 13. Fix list and the three-model competitor leaderboard. **Milestone B: on the local
@@ -554,10 +555,10 @@ Logic gets a test first. Files and cases:
 - [x] `src/server/audit-runner.test.ts` (fake provider): one failing model does not fail the
       audit; retry once on 429; timeout is stored as an error; an already answered pair is not
       called again.
-- [ ] Webhook (`src/app/api/stripe/webhook/route.test.ts`): valid signature grants once; the
+- [x] Webhook (`src/app/api/stripe/webhook/route.test.ts`): valid signature grants once; the
       same event replayed does not grant twice; bad signature gets 400 and grants nothing;
       `payment_status: "unpaid"` grants nothing; subscription deleted revokes.
-- [ ] Checkout route: a price or amount in the request body is ignored; unknown product is 400.
+- [x] Checkout route: a price or amount in the request body is ignored; unknown product is 400.
 - [ ] RLS: the publishable-key client reads zero rows from every table and cannot insert.
       With the cut-line accounts step: user B cannot read user A's audits or purchases.
 - [ ] End to end in `/8x-qa`: the full journey in a real browser at 375 and 1440 px.
@@ -777,3 +778,12 @@ and Google AI Overviews. Running each question several times to average (the met
   stand-in clipboard, because the test browser refuses the real one; the phone share sheet was not
   tried. **Waiting on Abdullah:** `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`,
   `NEXT_PUBLIC_SITE_URL`, and the PostHog project setting that discards IP addresses. Next: step 11.
+- `Sun 13 Dec 2026, evening`: **step 11a done on the demo.** `stripe` 23.3.0. 27 new tests use the real
+  SQL and Stripe's own signature code with the network stubbed: a replay grants once, a changed
+  body is refused, an unpaid checkout grants nothing, a late event does not bring a canceled
+  subscription back. In the browser: cancelled, waiting, waiting too long, unlocked, still unlocked
+  after a refresh, locked in another browser, second purchase refused. 322 tests pass. Nothing has
+  been sent to Stripe yet. After paying, the page only says the report is yours: the full run is
+  step 12. **Waiting on Abdullah:** the "Full report" and "Tracker" products in the Stripe test
+  dashboard, then `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_REPORT`,
+  `STRIPE_PRICE_TRACKER`; and the new migration `20261213200000_get_purchases.sql`. Next: step 12.

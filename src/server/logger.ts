@@ -19,6 +19,9 @@ type LogFields = {
   attempt?: number;
   count?: number;
   names?: string[];
+  /** The kind of payment event and what became of it. */
+  payment?: { type: string; status: string; result: string };
+  analyticsEvent?: string;
   error?: unknown;
 };
 

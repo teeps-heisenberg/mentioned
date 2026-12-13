@@ -3,9 +3,12 @@ import { notFound } from "next/navigation";
 import { Report } from "@/components/report/report";
 import { SiteHeader } from "@/components/site-header";
 import { shareWords } from "@/lib/share";
-import { loadView } from "@/server/load-report";
+import { loadAccess, loadView } from "@/server/load-report";
 
-type Props = { params: Promise<{ publicId: string }> };
+type Props = {
+  params: Promise<{ publicId: string }>;
+  searchParams: Promise<{ checkout?: string | string[] }>;
+};
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const view = await loadView((await params).publicId);
@@ -22,13 +25,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function ReportPage({ params }: Props) {
-  const view = await loadView((await params).publicId);
+export default async function ReportPage({ params, searchParams }: Props) {
+  const { publicId } = await params;
+  const view = await loadView(publicId);
   if (!view) notFound();
+  const { checkout } = await searchParams;
   return (
     <>
       <SiteHeader />
-      <Report initial={view} />
+      <Report
+        initial={view}
+        access={await loadAccess(publicId)}
+        returned={checkout === "success" || checkout === "cancelled" ? checkout : null}
+      />
     </>
   );
 }

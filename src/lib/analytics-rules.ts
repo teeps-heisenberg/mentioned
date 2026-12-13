@@ -1,3 +1,5 @@
+import type { Product } from "./entitlement-rules";
+
 /**
  * What may leave the browser. A report link is the only key to a report, so no address, page
  * title or referrer is ever sent. Both lists say what is allowed, so a new version of the library
@@ -14,6 +16,8 @@ export type AnalyticsEvents = {
   first_result_seen: { ms_since_submit: number };
   score_viewed: { mentioned: number; answered: number };
   report_shared: { method: "copy" | "device" };
+  paywall_viewed: Record<never, never>;
+  checkout_started: { product: Product };
 };
 
 const EVENTS: Record<keyof AnalyticsEvents, true> = {
@@ -24,6 +28,8 @@ const EVENTS: Record<keyof AnalyticsEvents, true> = {
   first_result_seen: true,
   score_viewed: true,
   report_shared: true,
+  paywall_viewed: true,
+  checkout_started: true,
 };
 
 const PROPERTIES = new Set([
@@ -50,6 +56,7 @@ const PROPERTIES = new Set([
   "mentioned",
   "answered",
   "method",
+  "product",
 ]);
 
 type Captured = { uuid: string; event: string; properties: Record<string, unknown>; timestamp?: Date };

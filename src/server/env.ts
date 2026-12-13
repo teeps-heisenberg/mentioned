@@ -42,6 +42,16 @@ export const supabaseEnv = lazyEnv(
 
 export const openaiEnv = lazyEnv(z.object({ OPENAI_API_KEY: z.string().min(1) }));
 
+/** Only test keys are accepted, so a live key put here by mistake can never take real money. */
+export const stripeEnv = lazyEnv(
+  z.object({
+    STRIPE_SECRET_KEY: z.string().regex(/^(sk|rk)_test_/),
+    STRIPE_WEBHOOK_SECRET: z.string().startsWith("whsec_"),
+    STRIPE_PRICE_REPORT: z.string().startsWith("price_"),
+    STRIPE_PRICE_TRACKER: z.string().startsWith("price_"),
+  }),
+);
+
 /** Limits and the key for hashing visitor details. */
 export const limitsEnv = lazyEnv(
   z.object({

@@ -9,6 +9,8 @@ const STATUS = {
   forbidden_origin: 403,
   not_entitled: 403,
   not_found: 404,
+  not_ready: 409,
+  already_bought: 409,
   site_unreachable: 422,
   rate_limited: 429,
   internal: 500,

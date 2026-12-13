@@ -3,6 +3,9 @@ import { setTimeout as delay } from "node:timers/promises";
 import { AppError } from "./errors";
 import { createLocalDatabase } from "./local-database";
 import { fakeProvider, fakeReader } from "./providers/fake";
+import type { CallFunction } from "./database";
+import type { Payments } from "./payments/types";
+import { applyChange } from "./purchase-store";
 import { ProviderError } from "./providers/types";
 import type { AppServices } from "./services";
 
@@ -50,6 +53,38 @@ ${LONG_NAMES.map((name) => `- **${name}** is worth a look.`).join("\n")}
 
 Then there is Tidemark, which comes last. See https://example.com/${"a-very-long-path/".repeat(8)}`;
 
+/**
+ * Stands in for Stripe: no payment page, and the purchase is recorded three seconds later, the
+ * way a webhook arrives after the buyer is already back.
+ */
+function demoPayments(call: CallFunction): Payments {
+  return {
+    async startCheckout({ auditId, publicId, product, deviceHash }) {
+      setTimeout(() => {
+        void applyChange(call, {
+          kind: "purchase",
+          eventId: crypto.randomUUID(),
+          eventType: "demo",
+          auditId,
+          product,
+          deviceHash,
+          email: null,
+          sessionId: crypto.randomUUID(),
+          customerId: null,
+          subscriptionId: product === "tracker" ? crypto.randomUUID() : null,
+          status: product === "tracker" ? "active" : "paid",
+          periodEnd: null,
+          visitId: null,
+        });
+      }, 3_000);
+      return `/r/${publicId}?checkout=success`;
+    },
+    async readChange() {
+      throw new AppError("payment_unverified", "The demo takes no payment events.");
+    },
+  };
+}
+
 // Only the database is shared. Each route is its own bundle with its own copy of our classes, so
 // an error made by a provider from another bundle would not be recognised.
 const kept = globalThis as typeof globalThis & {
@@ -63,6 +98,7 @@ export async function demoServices(): Promise<AppServices> {
     call,
     hashSecret: "demo-only-not-a-secret-demo-only-not-a-secret",
     dailyBudget: 1_000,
+    payments: demoPayments(call),
     async fetchText(url) {
       await delay(1_200);
       site = new URL(url).hostname;

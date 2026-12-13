@@ -335,3 +335,17 @@ before the step that uses it, as `CLAUDE.md` requires.
   honest, so it waits for the first real run.
 - `Sun 13 Dec 2026, evening`: **The sample opens finished instead of replaying.** The landing page example already
   shows the marks being drawn, and a reader who asks for a sample wants the result.
+- `Sun 13 Dec 2026, evening`: **A subscription event is only a nudge.** Stripe says events can arrive late, twice
+  or out of order, so the webhook asks Stripe what the subscription is now and stores that.
+- `Sun 13 Dec 2026, evening`: **The server refuses a live Stripe key.** This build must never take real money, so the
+  setting only accepts a key that starts with `sk_test_` or `rk_test_`.
+- `Sun 13 Dec 2026, evening`: **The test card is written next to the button.** The checkout is in test mode, and a
+  reviewer should not have to look for a card number, or wonder if they will be charged.
+- `Sun 13 Dec 2026, evening`: **No `/pricing` page.** A purchase is for one report, so the place to buy is the report.
+  The landing page has the price table, and the header links to it.
+- `Sun 13 Dec 2026, evening`: **The paywall sells one thing with one button.** The tracker is on the price table and
+  gets its own button when it is built (step 15).
+- `Sun 13 Dec 2026, evening`: **A buyer who came by a shared link gets their own device cookie before paying,** so
+  what they buy opens for them and not for the person who shared it.
+- `Sun 13 Dec 2026, evening`: **"I did not pay" appears after 30 seconds of waiting.** Someone who went back from the
+  payment page by hand would otherwise be stuck looking at "confirming".

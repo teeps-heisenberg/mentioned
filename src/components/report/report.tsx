@@ -7,18 +7,31 @@ import { You } from "@/components/marks";
 import { track, trackWait } from "@/lib/analytics";
 import { postJson } from "@/lib/api-client";
 import { brandVariants } from "@/lib/brand";
+import type { Entitlement } from "@/lib/entitlement-rules";
+import { teaserFacts } from "@/lib/teasers";
 import { MODEL_LABEL, type ReportView } from "@/lib/report-view";
 import { listNames, longDate, numberWord } from "@/lib/words";
 import { Exchange } from "./answer";
 import { DescribeForm, type Description } from "./describe-form";
 import { NamedList } from "./named-list";
 import { ShareButton } from "./share-button";
+import { Paywall } from "./paywall";
+import { usePurchase, type Returned } from "./use-purchase";
 import { useLiveReport } from "./use-live-report";
 
 /** The one report page: being made, finished, or stopped with a way forward. */
-export function Report({ initial }: { initial: ReportView }) {
+export function Report({
+  initial,
+  access: initialAccess,
+  returned,
+}: {
+  initial: ReportView;
+  access: Entitlement;
+  returned: Returned;
+}) {
   const { view, lost, reconnect, restarted } = useLiveReport(initial);
   const { profile, questions, score, status } = view;
+  const { access, step, leave } = usePurchase(view.publicId, initialAccess, returned);
 
   const name = profile?.name ?? view.subject;
   const you = useMemo(
@@ -72,8 +85,25 @@ export function Report({ initial }: { initial: ReportView }) {
         {status === "done" ? <ShareButton title={`${name} in ChatGPT's answers`} /> : null}
       </section>
 
+      {status === "done" && score && !view.isSample ? (
+        access.report ? (
+          <section className="bg-paper-sunk" aria-label="Your purchase">
+            <p role="status" className="page py-12 text-lead font-bold">
+              Payment confirmed. The full report is yours.
+            </p>
+          </section>
+        ) : (
+          <Paywall
+            publicId={view.publicId}
+            facts={teaserFacts(score, questions.flatMap(({ answers }) => answers), view.domain)}
+            step={step}
+            onLeave={leave}
+          />
+        )
+      ) : null}
+
       {questions.length > 0 && status !== "failed" ? (
-        <section className="page pb-24 lg:pb-32" aria-label="The questions and answers">
+        <section className="page py-10 lg:py-14" aria-label="The questions and answers">
           {questions.flatMap((question) =>
             question.answers.map((answer) => (
               <Exchange

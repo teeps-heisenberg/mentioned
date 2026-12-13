@@ -1,4 +1,4 @@
-import type { Score, ScoredAnswer } from "./score";
+import type { Score, Source } from "./score";
 import { domainOf } from "./url";
 
 /**
@@ -7,7 +7,7 @@ import { domainOf } from "./url";
  */
 export function teaserFacts(
   score: Score,
-  answers: readonly ScoredAnswer[],
+  answers: readonly { status: string; sources: readonly Source[] }[],
   domain: string | null,
 ): string[] {
   const facts: string[] = [];

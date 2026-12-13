@@ -1,11 +1,12 @@
+import { PRICE } from "@/lib/products";
 import { Locked } from "./marks";
 
 type Cell = string | null;
 
 const PLANS = [
   { name: "Free check", price: "$0", unit: "no account" },
-  { name: "Full report", price: "$19", unit: "once" },
-  { name: "Tracker", price: "$29", unit: "a month" },
+  { name: "Full report", price: PRICE.report, unit: "once" },
+  { name: "Tracker", price: PRICE.tracker, unit: "a month" },
 ] as const;
 
 /** `null` means the plan does not include it, and the table shows an ink bar. */
