@@ -1,30 +1,30 @@
 import "server-only";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { cache } from "react";
-import { entitlementFor } from "@/lib/entitlement-rules";
-import { getPurchases } from "./purchase-store";
+import { accessTo, viewerOf } from "./access";
 import { getReport } from "./report-store";
 import { viewReport } from "./report-view";
 import { appServices } from "./services";
-import { DEVICE_COOKIE, hashDevice } from "./visitor";
 
-/** The report as this visitor may see it, read once per request. */
-export const loadView = cache(async (publicId: string) => {
-  const { call, hashSecret } = await appServices();
-  const report = await getReport(call, publicId);
-  if (!report) return null;
-  return viewReport(report, await deviceHash(hashSecret));
-});
+const read = cache(async (publicId: string, full: boolean) =>
+  getReport((await appServices()).call, publicId, full),
+);
 
-/** What this visitor has paid for on one report. */
-export async function loadAccess(publicId: string) {
-  const { call, hashSecret } = await appServices();
-  return entitlementFor(await getPurchases(call, publicId), {
-    deviceHash: await deviceHash(hashSecret),
-    linkPurchaseId: null,
-  });
+/** The report as anyone with the link sees it. For titles and previews, whoever asks. */
+export async function loadFreeView(publicId: string) {
+  const report = await read(publicId, false);
+  return report && viewReport(report, { deviceHash: null, paid: false });
 }
 
-async function deviceHash(secret: string) {
-  return hashDevice((await cookies()).get(DEVICE_COOKIE)?.value, secret);
+/** The report as this visitor may see it, and what they have paid for. */
+export async function loadForVisitor(publicId: string) {
+  const { call, hashSecret } = await appServices();
+  const viewer = viewerOf((await headers()).get("cookie"), publicId, hashSecret);
+  const access = await accessTo(call, publicId, viewer, hashSecret);
+  const report = await read(publicId, access.report);
+  if (!report) return null;
+  return {
+    view: viewReport(report, { deviceHash: viewer.deviceHash, paid: access.report }),
+    access,
+  };
 }

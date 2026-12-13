@@ -14,6 +14,8 @@ import { createLease, getReport, LeaseLostError, type Lease, type Report } from 
 import { describedProfile, siteProfile } from "./site-reader";
 
 const FREE_QUESTIONS = 5;
+const FULL_QUESTIONS = 20;
+/** Calls in flight for each assistant. */
 const AT_ONCE = 4;
 const HEARTBEAT_MS = 10_000;
 /** After this many failures in one run an assistant is not asked again. */
@@ -24,7 +26,8 @@ const STOP_AFTER_MS = 240_000;
 export type Services = {
   call: CallFunction;
   reader: StructuredModel;
-  providers: readonly ModelProvider[];
+  /** The assistants to ask: ChatGPT for a free report, all three for a paid one. */
+  providers: (full: boolean) => readonly ModelProvider[];
   fetchText?: typeof fetchPage;
 };
 
@@ -45,7 +48,7 @@ export async function runAudit(
   let heartbeat: NodeJS.Timeout | undefined;
 
   try {
-    const report = await getReport(services.call, publicId);
+    const report = await getReport(services.call, publicId, true);
     if (!report || isFinished(report.status)) return;
     auditId = report.id;
 
@@ -98,7 +101,7 @@ export async function runAudit(
 }
 
 async function reload(publicId: string, { call }: Services): Promise<Report> {
-  const report = await getReport(call, publicId);
+  const report = await getReport(call, publicId, true);
   if (!report) throw new LeaseLostError();
   return report;
 }
@@ -114,16 +117,23 @@ async function prepare(publicId: string, services: Services, lease: Lease): Prom
     profile = read.profile;
     await lease.saveProfile(profile, read.costUsd);
   }
-  if (report.questions.length > 0) return report;
+  const full = isFull(report);
+  const missing = (full ? FULL_QUESTIONS : FREE_QUESTIONS) - report.questions.length;
+  if (missing <= 0) return report;
 
   const { questions, costUsd } = await writeQuestions(
     { profile, domain: report.domain },
     services.reader,
-    { count: FREE_QUESTIONS },
+    { count: missing, existing: report.questions.map(({ text }) => text) },
   );
-  const models = services.providers.map(({ name, modelId }) => ({ name, modelId }));
+  const models = services.providers(full).map(({ name, modelId }) => ({ name, modelId }));
   await lease.saveQuestions(questions, models, costUsd);
   return reload(publicId, services);
+}
+
+/** Anything but a free run was paid for. */
+function isFull({ run }: Report): boolean {
+  return run.trigger !== "free";
 }
 
 function readBusiness(report: Report, { reader, fetchText }: Services) {
@@ -133,7 +143,7 @@ function readBusiness(report: Report, { reader, fetchText }: Services) {
   throw new Error("A report has neither a website nor a description");
 }
 
-/** Asks every waiting question, a few at a time. A failed answer is saved as failed. */
+/** Asks every waiting question, a few at a time per assistant. A failed answer is saved as failed. */
 async function answerAll(
   report: Report,
   services: Services,
@@ -146,15 +156,17 @@ async function answerAll(
       .map((answer) => ({ answer, question: question.text })),
   );
   const names = brandVariants(report.profile?.name ?? "", report.domain);
+  const providers = new Map(services.providers(isFull(report)).map((one) => [one.name, one]));
   const failures = new Map<ModelName, number>();
   const failuresOf = (model: ModelName) => failures.get(model) ?? 0;
   let stopped = false;
 
-  async function worker() {
-    for (let next = waiting.shift(); next && !stopped; next = waiting.shift()) {
+  // A slow or broken assistant holds up only its own line.
+  async function worker(line: typeof waiting) {
+    for (let next = line.shift(); next && !stopped; next = line.shift()) {
       if (outOfTime()) return;
       const { answer, question } = next;
-      const provider = services.providers.find(({ name }) => name === answer.model);
+      const provider = providers.get(answer.model);
       const result =
         provider && failuresOf(answer.model) < MAX_FAILURES
           ? await answerOne(question, provider, names, services.reader)
@@ -166,8 +178,9 @@ async function answerAll(
     }
   }
 
+  const lines = Object.values(Object.groupBy(waiting, ({ answer }) => answer.model));
   try {
-    await Promise.all(Array.from({ length: AT_ONCE }, worker));
+    await Promise.all(lines.flatMap((line) => Array.from({ length: AT_ONCE }, () => worker(line))));
   } finally {
     stopped = true;
   }

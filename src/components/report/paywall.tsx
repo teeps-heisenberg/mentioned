@@ -11,7 +11,7 @@ import type { PurchaseStep } from "./use-purchase";
 /** What paying adds. The bars cover nothing: the server never sends what is not paid for. */
 const LOCKED = [
   { label: "Claude, all 20 questions", width: "86%" },
-  { label: "Gemini, all 20 questions", width: "64%" },
+  { label: "Gemini, all 20 questions, without web search", width: "64%" },
   { label: "ChatGPT, 15 more questions", width: "78%" },
   { label: "What to fix first", width: "100%" },
 ];

@@ -349,3 +349,23 @@ before the step that uses it, as `CLAUDE.md` requires.
   what they buy opens for them and not for the person who shared it.
 - `Sun 13 Dec 2026, evening`: **"I did not pay" appears after 30 seconds of waiting.** Someone who went back from the
   payment page by hand would otherwise be stuck looking at "confirming".
+- `Sun 13 Dec 2026, night`: **Gemini answers without searching the web, and we say so before anyone pays.** Google only
+  lets a searched answer be shown, unchanged, to the person who asked, and it may not be analysed.
+  This product counts names in every answer and lets people share reports. The other choice was to
+  drop Gemini. What it already knows is still worth reading next to the other two, as long as the
+  paywall, the price table and the report itself say that it did not search.
+- `Sun 13 Dec 2026, night`: **The payment itself creates the full run,** in the transaction that stores the purchase. A
+  separate "start" step could fail after the money was taken.
+- `Sun 13 Dec 2026, night`: **The database holds back what is not paid for.** A viewer who has not paid gets the free run
+  from the query itself, so a mistake in a page cannot leak the rest.
+- `Sun 13 Dec 2026, night`: **The five free ChatGPT answers are reused in the full report.** Asking them again would cost
+  more and could change a number the buyer has already seen. The report says so.
+- `Sun 13 Dec 2026, night`: **Nothing is sold that we could not deliver.** Without the Claude and Gemini keys the server
+  refuses to start a checkout. Free reports still work.
+- `Sun 13 Dec 2026, night`: **Three verdicts side by side, with each answer closed until asked for.** Sixty answers in
+  full would bury the difference between the assistants, which is what was paid for.
+- `Sun 13 Dec 2026, night`: **The private link turns into a cookie.** The key leaves the address at once, so a buyer who
+  copies the address shares the free report. No account is needed, and the link stops working if
+  the purchase does.
+- `Sun 13 Dec 2026, night`: **Each assistant has its own line of four questions at a time.** A slow or broken one holds up
+  only itself.

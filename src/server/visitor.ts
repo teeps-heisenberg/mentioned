@@ -8,9 +8,13 @@ export type Visitor = { deviceHash: string | null; ipHash: string };
 
 /** Who is asking, as keyed hashes. The raw cookie and address are never stored or logged. */
 export function identify(request: Request, secret: string): Visitor {
-  const cookie = request.headers.get("cookie") ?? "";
-  const token = new RegExp(`(?:^|;\\s*)${DEVICE_COOKIE}=([^;]*)`).exec(cookie)?.[1];
+  const token = readCookie(request.headers.get("cookie"), DEVICE_COOKIE);
   return { deviceHash: hashDevice(token, secret), ipHash: hash("ip", clientNetwork(request), secret) };
+}
+
+/** One cookie from the header a browser sent. Names are our own, letters, digits, - and _. */
+export function readCookie(header: string | null, name: string): string | undefined {
+  return new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(header ?? "")?.[1];
 }
 
 export function hashDevice(token: string | undefined, secret: string): string | null {

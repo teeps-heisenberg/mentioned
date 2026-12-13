@@ -7,7 +7,8 @@ import { domainOf } from "@/lib/url";
 import { listNames, ordinal } from "@/lib/words";
 import { MODEL_LABEL, type AnswerView } from "@/lib/report-view";
 
-type You = { names: readonly string[]; domain: string | null };
+/** The names and address to mark as the reader's own. */
+export type Reader = { names: readonly string[]; domain: string | null };
 
 /** One question with what the assistant said and, in the margin, what that means for you. */
 export function Exchange({
@@ -17,7 +18,7 @@ export function Exchange({
 }: {
   question: string;
   answer: AnswerView;
-  you: You;
+  you: Reader;
 }) {
   // Marks are drawn only on an answer that landed while the reader was watching.
   const [wasPending] = useState(answer.status === "pending");
@@ -46,7 +47,7 @@ function Answer({
 }: {
   answer: AnswerView;
   text: string;
-  you: You;
+  you: Reader;
   drawn: boolean;
 }) {
   const id = useId();
@@ -79,6 +80,25 @@ function Answer({
         {answer.sources.length > 0 ? <Sources sources={answer.sources} /> : null}
       </div>
     </>
+  );
+}
+
+/** The whole answer, closed until asked for. */
+export function FullAnswer({ answer, text, you }: { answer: AnswerView; text: string; you: Reader }) {
+  const blocks = useMemo(
+    () => markUp(text, you, answer.competitors),
+    [text, you, answer.competitors],
+  );
+  return (
+    <details>
+      <summary className="link flex min-h-11 w-fit cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
+        Read the answer
+      </summary>
+      <div className="mt-1 max-w-[38em] font-answer text-lead [overflow-wrap:anywhere]">
+        <Blocks blocks={blocks} drawn={false} />
+      </div>
+      {answer.sources.length > 0 ? <Sources sources={answer.sources} /> : null}
+    </details>
   );
 }
 
@@ -164,7 +184,8 @@ function Waiting() {
   );
 }
 
-function Verdict({ answer }: { answer: AnswerView }) {
+/** `marked` puts the highlighter on a mention, for where many verdicts are read at a glance. */
+export function Verdict({ answer, marked = false }: { answer: AnswerView; marked?: boolean }) {
   const label = MODEL_LABEL[answer.model];
   if (answer.status === "pending") {
     return <p className="text-lead font-bold text-quiet">Asking {label}</p>;
@@ -194,10 +215,11 @@ function Verdict({ answer }: { answer: AnswerView }) {
   }
   const before = competitors.slice(0, (position ?? 1) - 1);
   const alone = competitors.length === 0;
+  const mention = `mentioned you${before.length === 0 ? (alone ? "" : " first") : ` ${ordinal(position ?? 1)}`}`;
   return (
     <>
       <p className="text-lead font-bold">
-        {label} mentioned you{before.length === 0 ? (alone ? "." : " first.") : ` ${ordinal(position ?? 1)}.`}
+        {label} {marked ? <You>{mention}</You> : mention}.
       </p>
       <p className="text-quiet">
         {alone

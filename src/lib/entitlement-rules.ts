@@ -26,11 +26,27 @@ export type Entitlement = {
  * report for the buyer, not for everyone who has the link.
  */
 export function entitlementFor(purchases: readonly PurchaseFact[], viewer: Viewer): Entitlement {
-  const own = purchases.filter(
-    ({ id, deviceHash }) =>
-      (deviceHash !== null && deviceHash === viewer.deviceHash) || id === viewer.linkPurchaseId,
+  const own = ownAndValid(purchases, viewer);
+  return {
+    // Both products include the full report.
+    report: own.length > 0,
+    tracker: own.some(({ product }) => product === "tracker"),
+  };
+}
+
+/** The purchase that opens the report for this viewer. One that never ends comes first. */
+export function buyersPurchase(
+  purchases: readonly PurchaseFact[],
+  viewer: Viewer,
+): PurchaseFact | undefined {
+  const own = ownAndValid(purchases, viewer);
+  return own.find(({ product }) => product === "report") ?? own[0];
+}
+
+function ownAndValid(purchases: readonly PurchaseFact[], viewer: Viewer): PurchaseFact[] {
+  return purchases.filter(
+    ({ id, deviceHash, product, status }) =>
+      ((deviceHash !== null && deviceHash === viewer.deviceHash) || id === viewer.linkPurchaseId) &&
+      status === (product === "tracker" ? "active" : "paid"),
   );
-  const tracker = own.some(({ product, status }) => product === "tracker" && status === "active");
-  const report = own.some(({ product, status }) => product === "report" && status === "paid");
-  return { report: report || tracker, tracker };
 }

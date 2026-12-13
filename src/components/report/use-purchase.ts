@@ -1,10 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { z } from "zod";
-import type { Entitlement } from "@/lib/entitlement-rules";
-
-const accessSchema = z.object({ report: z.boolean(), tracker: z.boolean() });
+import { accessSchema, type Access } from "@/lib/report-view";
 
 const FAST_MS = 1_500;
 const SLOW_MS = 5_000;
@@ -18,7 +15,12 @@ export type PurchaseStep = "none" | "confirming" | "slow" | "cancelled";
  * What the buyer sees after the payment page. Coming back proves nothing, so the page asks our
  * server until the payment itself has been confirmed there.
  */
-export function usePurchase(publicId: string, initial: Entitlement, returned: Returned) {
+export function usePurchase(
+  publicId: string,
+  initial: Access,
+  returned: Returned,
+  onPaid: () => void,
+) {
   const [access, setAccess] = useState(initial);
   const [step, setStep] = useState<PurchaseStep>(() => {
     if (initial.report || returned === null) return "none";
@@ -48,6 +50,7 @@ export function usePurchase(publicId: string, initial: Entitlement, returned: Re
       if (found?.report) {
         setAccess(found);
         setStep("none");
+        onPaid();
         return;
       }
       const waited = Date.now() - started;
@@ -60,7 +63,7 @@ export function usePurchase(publicId: string, initial: Entitlement, returned: Re
       stop.abort();
       clearTimeout(timer);
     };
-  }, [waiting, publicId]);
+  }, [waiting, publicId, onPaid]);
 
   return { access, step, leave: () => setStep("none") };
 }

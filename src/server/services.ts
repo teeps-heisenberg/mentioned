@@ -1,10 +1,13 @@
 import "server-only";
 import type { Services } from "./audit-runner";
 import { callSupabase } from "./database";
-import { limitsEnv, openaiEnv, siteEnv, stripeEnv } from "./env";
+import { limitsEnv, openaiEnv, paidModelsEnv, siteEnv, stripeEnv } from "./env";
 import { createStripePayments } from "./payments/stripe";
 import type { Payments } from "./payments/types";
+import { createClaude } from "./providers/anthropic";
+import { createGemini } from "./providers/google";
 import { createOpenAi } from "./providers/openai";
+import type { ModelProvider } from "./providers/types";
 
 export type AppServices = Services & {
   hashSecret: string;
@@ -14,6 +17,7 @@ export type AppServices = Services & {
 
 let real: AppServices | undefined;
 let stripe: Payments | undefined;
+let paidModels: readonly ModelProvider[] | undefined;
 
 /** The database, the assistants and the limits this server runs with. */
 export async function appServices(): Promise<AppServices> {
@@ -28,15 +32,27 @@ export async function appServices(): Promise<AppServices> {
   real = {
     call: callSupabase,
     reader,
-    providers: [chatgpt],
+    providers: (full) => (full ? [chatgpt, ...paidOnly()] : [chatgpt]),
     hashSecret: HASH_SECRET,
     dailyBudget: DAILY_BUDGET_USD,
     // Read on first use, so free reports work before payments are set up.
     get payments() {
+      // Nothing is sold that this server could not deliver.
+      paidOnly();
       return (stripe ??= stripePayments());
     },
   };
   return real;
+}
+
+function paidOnly(): readonly ModelProvider[] {
+  if (paidModels) return paidModels;
+  const { ANTHROPIC_API_KEY, GEMINI_API_KEY } = paidModelsEnv();
+  paidModels = [
+    createClaude({ apiKey: ANTHROPIC_API_KEY }),
+    createGemini({ apiKey: GEMINI_API_KEY }),
+  ];
+  return paidModels;
 }
 
 function stripePayments(): Payments {

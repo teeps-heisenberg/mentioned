@@ -125,10 +125,10 @@ no commits, no remote, no `.gitignore`.
 |---|---|---|---|---|
 | ChatGPT | `gpt-6-luna` | $0.10 / $0.50 | Responses API `{ type: "web_search" }`, sources in `url_citation` annotations | $10 per 1,000 calls |
 | Claude | `claude-haiku-5-5` | $0.10 / $0.50 | `{ type: "web_search_20250305", name: "web_search", max_uses }`, sources in `citations` | $10 per 1,000 searches |
-| Gemini | `gemini-3.5-flash-lite` | $0.30 / $2.50 | `config.tools: [{ googleSearch: {} }]`, sources in `groundingMetadata.groundingChunks` | 5,000 free a month on the paid tier, then $14 per 1,000 |
+| Gemini | `gemini-3.5-flash-lite` | $0.30 / $2.50 | None. Google's terms do not allow a searched answer to be analysed or shown to anyone but the person who asked, so Gemini answers without search | none |
 
   Structured output and web search must not be combined in one call (not confirmed to work for
-  any of the three). So each answer is one plain-text call with search, and analysis is a second
+  any of the three). So each answer is one plain-text call (with search on ChatGPT and Claude), and analysis is a second
   structured call without search.
 
 ### UNVERIFIED (resolve before the step that depends on it)
@@ -146,8 +146,8 @@ no commits, no remote, no `.gitignore`.
 | Stripe CLI install command on Windows and `stripe listen --forward-to` flags | step 11 | Stripe CLI docs. Abdullah approved installing it (13 Dec); he runs `stripe login` |
 | Stripe Customer Portal set-up in test mode | step 15 | Stripe docs |
 | Resolved: `x-vercel-forwarded-for`, same value as `x-forwarded-for`, which Vercel overwrites | step 8 | Vercel request headers docs |
-| Timeout option name in `@google/genai` 3.x | step 12 | installed package types |
-| Gemini free tier limits | not needed | the plan uses the paid tier for grounding |
+| Resolved: `config.abortSignal` per call, and `httpOptions.retryOptions.attempts: 1` to keep retries ours | step 12 | `@google/genai` 3.9.0 types |
+| Gemini free tier limits. A full report makes 20 calls, 4 at a time | first real full run | Google AI Studio rate limit page |
 | Competitor prices in `DECISIONS.md` | the note and Loom | re-open each pricing page before quoting it publicly |
 
 ## Architecture
@@ -408,7 +408,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       idempotent grant, entitlement route, return polling, cancelled state. Tests first for the
       webhook and entitlements. `payment_succeeded` server event.
 - [ ] 11b. The same path against Stripe itself in test mode, with `stripe listen`. Waits for the keys.
-- [ ] 12. Anthropic and Google providers. Full run (20 questions, 3 models), resumable, unlocking
+- [x] 12. Anthropic and Google providers. Full run (20 questions, 3 models), resumable, unlocking
       in place after payment. Private link.
 - [ ] 13. Fix list and the three-model competitor leaderboard. **Milestone B: on the local
       production build, with `stripe listen` running, the test card pays and the full report
@@ -787,3 +787,14 @@ and Google AI Overviews. Running each question several times to average (the met
   step 12. **Waiting on Abdullah:** the "Full report" and "Tracker" products in the Stripe test
   dashboard, then `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_REPORT`,
   `STRIPE_PRICE_TRACKER`; and the new migration `20261213200000_get_purchases.sql`. Next: step 12.
+- `Sun 13 Dec 2026, night`: step 12 done on invented data. A payment creates the full run in the same
+  transaction, so there is no moment where someone has paid and nothing is under way. The buyer's
+  page unlocks in place and fills in 20 questions on three assistants, side by side. The five free
+  ChatGPT answers are kept, not bought again. A run that stops goes on where it was, and "Ask again
+  what failed" asks only what is missing, up to 5 times a day. The private link opens the report on
+  another device and leaves the key out of the address. Tested on a real Postgres with invented
+  assistants: 60 answers asked once each, one broken assistant does not stop the others, everyone
+  else gets the free part only, before, during and after the paid run. Looked at in the browser at
+  375 (dark), 768 and 1440 (light). 364 tests pass. No call to OpenAI, Anthropic, Google, Stripe
+  or Supabase has been made yet. New migration: `20261213220000_full_runs.sql`. **Waiting on
+  Abdullah:** the env values. Then 11b and the first real run. Next to build: step 13.

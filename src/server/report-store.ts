@@ -19,6 +19,7 @@ const reportSchema = z.object({
   status: reportStatusSchema,
   errorCode: z.string().nullable(),
   isSample: z.boolean(),
+  isBought: z.boolean(),
   createdAt: z.string(),
   runCount: z.number(),
   run: z.object({
@@ -61,8 +62,16 @@ export class LeaseLostError extends Error {
   }
 }
 
-export async function getReport(call: CallFunction, publicId: string): Promise<Report | null> {
-  const value = await call("get_report", { p_public_id: publicId });
+/**
+ * The free part of a report, or with `full` everything in its latest run. Ask for the full one
+ * only for the worker and for a viewer who has paid.
+ */
+export async function getReport(
+  call: CallFunction,
+  publicId: string,
+  full: boolean,
+): Promise<Report | null> {
+  const value = await call("get_report", { p_public_id: publicId, p_full: full });
   return value === null ? null : reportSchema.parse(value);
 }
 
@@ -120,6 +129,13 @@ export async function restartAudit(
       p_daily_budget: restart.dailyBudget,
     }),
   );
+}
+
+/** Finishes a paid run that stopped, or asks again what could not be checked. */
+export async function resumeRun(call: CallFunction, publicId: string, perDay: number) {
+  return z
+    .enum(["resumed", "not_found", "not_allowed", "rate_limited"])
+    .parse(await call("resume_run", { p_public_id: publicId, p_per_day: perDay }));
 }
 
 export type Lease = ReturnType<typeof createLease>;

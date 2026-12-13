@@ -13,8 +13,8 @@ type Business = { profile: Profile; domain: string | null };
 
 const MIN_LENGTH = 15;
 const MAX_LENGTH = 160;
-/** Asked for on top, so one bad question does not cost a second call. */
-const SPARE = 3;
+/** Asked for on top, so a few bad questions do not cost a second call. */
+const spareFor = (count: number) => Math.max(3, Math.ceil(count / 3));
 
 const replySchema = z.object({
   questions: z.array(
@@ -64,7 +64,7 @@ export async function writeQuestions(
       const reply = await reader.extract(
         {
           name: "questions",
-          instructions: instructions(count + SPARE, isLocal),
+          instructions: instructions(count + spareFor(count), isLocal),
           data,
           schema: replySchema,
         },

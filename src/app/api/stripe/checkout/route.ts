@@ -1,11 +1,12 @@
 import { z } from "zod";
 import { entitlementFor } from "@/lib/entitlement-rules";
+import { viewerOf } from "@/server/access";
 import { AppError } from "@/server/errors";
 import { getPurchases } from "@/server/purchase-store";
 import { getReport } from "@/server/report-store";
 import { route } from "@/server/route";
 import { appServices } from "@/server/services";
-import { identify, newVisitorCookie } from "@/server/visitor";
+import { newVisitorCookie } from "@/server/visitor";
 import { reportNotFound, reportParams } from "../../audits/shared";
 
 /** Names what is bought and never what it costs. The price comes from our own settings. */
@@ -18,18 +19,17 @@ export const POST = route(
   { body },
   async ({ request, body: { publicId, product, visitId } }) => {
     const { call, hashSecret, payments } = await appServices();
-    const report = await getReport(call, publicId);
+    const report = await getReport(call, publicId, false);
     if (!report) throw reportNotFound();
     if (report.status !== "done" || report.isSample) {
       throw new AppError("not_ready", "This report cannot be bought yet. Wait for it to finish.");
     }
 
     // Someone who came by a shared link has no cookie yet. What they buy must be theirs to open.
-    const known = identify(request, hashSecret).deviceHash;
-    const fresh = known ? null : newVisitorCookie(hashSecret);
-    const deviceHash = known ?? fresh?.deviceHash ?? "";
+    const viewer = viewerOf(request.headers.get("cookie"), publicId, hashSecret);
+    const fresh = viewer.deviceHash ? null : newVisitorCookie(hashSecret);
+    const deviceHash = viewer.deviceHash ?? fresh?.deviceHash ?? "";
 
-    const viewer = { deviceHash, linkPurchaseId: null };
     if (entitlementFor(await getPurchases(call, publicId), viewer)[product]) {
       throw new AppError("already_bought", "You already have this. Refresh the page to see it.");
     }

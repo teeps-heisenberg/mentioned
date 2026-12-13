@@ -1,11 +1,11 @@
 import { after } from "next/server";
+import { accessTo, viewerOf } from "@/server/access";
 import { runAudit } from "@/server/audit-runner";
 import { reportStream } from "@/server/report-stream";
 import { getReport } from "@/server/report-store";
 import { viewReport } from "@/server/report-view";
 import { route } from "@/server/route";
 import { appServices } from "@/server/services";
-import { identify } from "@/server/visitor";
 import { reportNotFound, reportParams } from "../../shared";
 
 export const maxDuration = 300;
@@ -15,10 +15,12 @@ export const GET = route(
   { params: reportParams },
   async ({ request, requestId, params: { publicId } }) => {
     const services = await appServices();
-    const { deviceHash } = identify(request, services.hashSecret);
+    const { call, hashSecret } = services;
+    const viewer = viewerOf(request.headers.get("cookie"), publicId, hashSecret);
+    const { report: paid } = await accessTo(call, publicId, viewer, hashSecret);
     const load = async () => {
-      const report = await getReport(services.call, publicId);
-      return report && viewReport(report, deviceHash);
+      const report = await getReport(call, publicId, paid);
+      return report && viewReport(report, { deviceHash: viewer.deviceHash, paid });
     };
     if (!(await load())) throw reportNotFound();
 

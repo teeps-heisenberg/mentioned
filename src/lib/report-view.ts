@@ -13,6 +13,13 @@ export const MODEL_LABEL: Record<ModelName, string> = {
   gemini: "Gemini",
 };
 
+/** Whether we may let it search the web before it answers. See `providers/google.ts`. */
+export const SEARCHES_WEB: Record<ModelName, boolean> = {
+  chatgpt: true,
+  claude: true,
+  gemini: false,
+};
+
 export const sourceSchema = z.object({ url: z.string(), title: z.string() });
 
 export const answerViewSchema = z.object({
@@ -64,6 +71,8 @@ export const reportViewSchema = z.object({
   problem: z.object({ code: z.string(), message: z.string() }).nullable(),
   profile: profileSchema.nullable(),
   isSample: z.boolean(),
+  /** The paid run: 20 questions on three assistants. Only ever sent to its buyer. */
+  full: z.boolean(),
   /** This viewer may say what the business is in their own words. */
   canDescribe: z.boolean(),
   canRetry: z.boolean(),
@@ -73,6 +82,14 @@ export const reportViewSchema = z.object({
   score: scoreSchema.nullable(),
 });
 
+/** What a viewer has paid for, and the key that opens it on another device. */
+export const accessSchema = z.object({
+  report: z.boolean(),
+  tracker: z.boolean(),
+  key: z.string().nullable(),
+});
+
+export type Access = z.infer<typeof accessSchema>;
 export type ReportView = z.infer<typeof reportViewSchema>;
 export type QuestionView = z.infer<typeof questionViewSchema>;
 export type AnswerView = z.infer<typeof answerViewSchema>;

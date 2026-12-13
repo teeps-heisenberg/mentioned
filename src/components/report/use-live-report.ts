@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { isFinished, reportViewSchema, type ReportView } from "@/lib/report-view";
 
 const MAX_FAILURES = 3;
@@ -47,9 +47,25 @@ export function useLiveReport(initial: ReportView) {
     };
   }, [publicId, finished, attempt]);
 
+  /** Payment or a second try: the paid run goes on from here, with everything already shown. */
+  const continued = useCallback((status: "questions" | "running") => {
+    setView((current) => ({
+      ...current,
+      status,
+      full: true,
+      problem: null,
+      canDescribe: false,
+      canRetry: false,
+      score: null,
+    }));
+    setLost(false);
+    setAttempt((count) => count + 1);
+  }, []);
+
   return {
     view,
     lost,
+    continued,
     reconnect() {
       setLost(false);
       setAttempt((count) => count + 1);

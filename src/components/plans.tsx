@@ -85,6 +85,10 @@ export function Plans() {
           </section>
         ))}
       </div>
+      <p className="mt-6 max-w-[40em] text-small text-quiet">
+        ChatGPT and Claude search the web before they answer. Gemini answers from what it already
+        knows.
+      </p>
     </>
   );
 }

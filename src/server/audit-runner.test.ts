@@ -1,11 +1,13 @@
 import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ModelName } from "@/lib/score";
 import { runAudit, type Services } from "./audit-runner";
 import type { CallFunction } from "./database";
 import { createLocalDatabase } from "./local-database";
 import { fakeProvider, fakeReader } from "./providers/fake";
 import { ProviderError } from "./providers/types";
-import { createAudit, createLease, getReport, restartAudit } from "./report-store";
+import { applyChange } from "./purchase-store";
+import { createAudit, createLease, getReport, restartAudit, resumeRun } from "./report-store";
 
 let db: PGlite;
 let call: CallFunction;
@@ -24,10 +26,17 @@ const questions = Array.from({ length: 8 }, (_, i) => ({
   text: `What is the best booking tool for hotel ${i + 1}?`,
   kind: "best_for",
 }));
+const moreQuestions = Array.from({ length: 20 }, (_, i) => ({
+  text: `Which booking tool suits hostel ${i + 1}?`,
+  kind: "best_for",
+}));
+const ALL: ModelName[] = ["chatgpt", "claude", "gemini"];
 const reader = () =>
-  fakeReader(({ name }) => {
+  fakeReader(({ name, data }) => {
     if (name === "business") return profile;
-    if (name === "questions") return { questions };
+    if (name === "questions") {
+      return { questions: data.includes("hotel 1?") ? moreQuestions : questions };
+    }
     return { businesses: ["Bolt"] };
   });
 
@@ -37,7 +46,8 @@ function services(overrides: Partial<Services> = {}): Services {
   return {
     call,
     reader: reader(),
-    providers: [fakeProvider("chatgpt", async () => reply)],
+    providers: (full) =>
+      (full ? ALL : ALL.slice(0, 1)).map((name) => fakeProvider(name, async () => reply)),
     fetchText: async () => "Acme Tools. Bookings made simple for small hotels.",
     ...overrides,
   };
@@ -59,8 +69,8 @@ const create = (overrides: Partial<Parameters<typeof createAudit>[1]> = {}) => {
   });
 };
 
-async function report() {
-  const found = await getReport(call, publicId);
+async function report(full = true) {
+  const found = await getReport(call, publicId, full);
   if (!found) throw new Error("No report");
   return found;
 }
@@ -99,7 +109,7 @@ describe("runAudit", () => {
       if (question.includes("hotel 2")) throw new ProviderError("timeout");
       return reply;
     });
-    await runAudit(publicId, services({ providers: [provider] }));
+    await runAudit(publicId, services({ providers: () => [provider] }));
     expect((await report()).score).toMatchObject({ mentionedCount: 4, answeredCount: 4 });
     expect((await answers()).map(({ status }) => status)).toEqual([
       "ok",
@@ -114,7 +124,7 @@ describe("runAudit", () => {
     const ask = vi.fn(async () => {
       throw new ProviderError("timeout", { costUsd: 0.01 });
     });
-    await runAudit(publicId, services({ providers: [fakeProvider("chatgpt", ask)] }));
+    await runAudit(publicId, services({ providers: () => [fakeProvider("chatgpt", ask)] }));
     const failed = await report();
     expect(failed).toMatchObject({ status: "failed", errorCode: "provider_failed", score: null });
     // Four are in flight together, so the fifth is the one that is skipped.
@@ -128,7 +138,7 @@ describe("runAudit", () => {
 
   it("asks each question once when two requests run the same report", async () => {
     const ask = vi.fn(async () => reply);
-    const shared = services({ providers: [fakeProvider("chatgpt", ask)] });
+    const shared = services({ providers: () => [fakeProvider("chatgpt", ask)] });
     await Promise.all([runAudit(publicId, shared), runAudit(publicId, shared)]);
     await runAudit(publicId, shared);
     expect(ask).toHaveBeenCalledTimes(5);
@@ -141,7 +151,7 @@ describe("runAudit", () => {
       asked.push(question);
       return reply;
     });
-    const shared = services({ providers: [provider] });
+    const shared = services({ providers: () => [provider] });
     await runAudit(publicId, shared, { stopAfterMs: 0 });
     expect((await report()).status).toBe("running");
     expect(asked).toHaveLength(0);
@@ -163,6 +173,150 @@ describe("runAudit", () => {
     expect(await createLease(call, id, run.id).take()).toBe(true);
     await expect(slow.fail("internal", 0)).rejects.toThrow("no longer holds");
     expect((await report()).status).toBe("reading");
+  });
+});
+
+describe("the full report", () => {
+  const PER_DAY = 2;
+
+  async function pay(status: "paid" | "canceled" = "paid") {
+    const { id } = await report();
+    await applyChange(call, {
+      kind: "purchase",
+      eventId: crypto.randomUUID(),
+      eventType: "test",
+      auditId: id,
+      product: status === "paid" ? "report" : "tracker",
+      deviceHash: "buyer",
+      email: null,
+      sessionId: crypto.randomUUID(),
+      customerId: null,
+      subscriptionId: status === "paid" ? null : crypto.randomUUID(),
+      status,
+      periodEnd: null,
+      visitId: null,
+    });
+  }
+  /** All three assistants, where one can be made to fail and every question is written down. */
+  function watched(fails: (name: ModelName, question: string) => boolean = () => false) {
+    const asked: string[] = [];
+    const shared = services({
+      providers: (full) =>
+        (full ? ALL : ALL.slice(0, 1)).map((name) =>
+          fakeProvider(name, async (question) => {
+            asked.push(`${name} ${question}`);
+            if (fails(name, question)) throw new ProviderError("timeout", { costUsd: 0.01 });
+            return reply;
+          }),
+        ),
+    });
+    return { asked, shared };
+  }
+
+  it("asks 20 questions on three assistants and keeps the free answers", async () => {
+    const { asked, shared } = watched();
+    await runAudit(publicId, shared);
+    expect(asked).toHaveLength(5);
+    await pay();
+    expect(await report()).toMatchObject({ status: "questions", run: { trigger: "full" } });
+
+    await runAudit(publicId, shared);
+    const full = await report();
+    expect(full.status).toBe("done");
+    expect(full.questions.map(({ position }) => position)).toEqual(
+      Array.from({ length: 20 }, (_, i) => i + 1),
+    );
+    expect(full.questions.every(({ answers: given }) => given.length === 3)).toBe(true);
+    expect(full.score).toMatchObject({ answeredCount: 60, perModel: { gemini: { answered: 20 } } });
+    expect(asked).toHaveLength(60);
+    expect(new Set(asked).size).toBe(60);
+  });
+
+  it("gives everyone else the free part only", async () => {
+    await runAudit(publicId, services());
+    const before = await report(false);
+    await pay();
+    const during = await report(false);
+    await runAudit(publicId, services());
+    const after = await report(false);
+    for (const free of [during, after]) {
+      expect(free).toMatchObject({ status: "done", errorCode: null, isBought: true });
+      expect(free.questions).toEqual(before.questions);
+      expect(free.score).toEqual(before.score);
+    }
+  });
+
+  it("starts when a purchase arrived before the free part was finished", async () => {
+    await pay();
+    expect((await report()).run.trigger).toBe("free");
+    await runAudit(publicId, services());
+    expect(await report()).toMatchObject({ status: "questions", run: { trigger: "full" } });
+  });
+
+  it("does not start for a purchase that is not valid, or twice for two purchases", async () => {
+    await runAudit(publicId, services());
+    await pay("canceled");
+    expect((await report()).run.trigger).toBe("free");
+    await pay();
+    await pay();
+    expect((await report()).runCount).toBe(2);
+  });
+
+  it("does not let one broken assistant stop the others", async () => {
+    const { asked, shared } = watched((name) => name === "claude");
+    await runAudit(publicId, shared);
+    await pay();
+    await runAudit(publicId, shared);
+    const done = await report();
+    expect(done).toMatchObject({ status: "done", score: { answeredCount: 40 } });
+    // Four in flight together, then no more.
+    expect(asked.filter((line) => line.startsWith("claude"))).toHaveLength(4);
+  });
+
+  it("goes on after a stop without asking anything twice", async () => {
+    const { asked, shared } = watched();
+    await runAudit(publicId, shared);
+    await pay();
+    await runAudit(publicId, shared, { stopAfterMs: 0 });
+    expect((await report()).status).toBe("running");
+    await runAudit(publicId, shared);
+    expect((await report()).status).toBe("done");
+    expect(new Set(asked).size).toBe(asked.length);
+  });
+
+  it("asks again only what failed, a few times a day", async () => {
+    let broken = true;
+    const { asked, shared } = watched(
+      (name, question) => broken && name === "gemini" && question.includes("hotel 2?"),
+    );
+    await runAudit(publicId, shared);
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("not_allowed");
+    await pay();
+    await runAudit(publicId, shared);
+    expect((await report()).score?.answeredCount).toBe(59);
+
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("resumed");
+    expect((await report()).status).toBe("running");
+    await runAudit(publicId, shared);
+    broken = false;
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("resumed");
+    await runAudit(publicId, shared);
+    expect((await report()).score?.answeredCount).toBe(60);
+    expect(asked).toHaveLength(62);
+    expect(await resumeRun(call, publicId, PER_DAY)).toBe("not_allowed");
+    expect(await resumeRun(call, "nope", PER_DAY)).toBe("not_found");
+  });
+
+  it("stops asking again after the daily limit", async () => {
+    const { shared } = watched((name) => name === "claude");
+    await runAudit(publicId, shared);
+    await pay();
+    const results = [];
+    for (let i = 0; i < 3; i++) {
+      await runAudit(publicId, shared);
+      results.push(await resumeRun(call, publicId, PER_DAY));
+    }
+    expect(results).toEqual(["resumed", "resumed", "rate_limited"]);
   });
 });
 

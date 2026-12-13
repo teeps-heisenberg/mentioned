@@ -4,7 +4,7 @@ import { useState } from "react";
 import { track } from "@/lib/analytics";
 
 /** Phones open their own share sheet. Everywhere else the link is copied. */
-export function ShareButton({ title }: { title: string }) {
+export function ShareButton({ title, full }: { title: string; full: boolean }) {
   const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
 
   async function share() {
@@ -34,7 +34,11 @@ export function ShareButton({ title }: { title: string }) {
         Share this report
       </button>
       <p role="status" className="text-quiet">
-        {state === "copied" ? "Link copied. Anyone who has it can read this report." : null}
+        {state === "copied"
+          ? full
+            ? "Link copied. It opens the free report, not the one you paid for."
+            : "Link copied. Anyone who has it can read this report."
+          : null}
         {state === "failed" ? "Copy the address of this page to share it." : null}
       </p>
     </div>

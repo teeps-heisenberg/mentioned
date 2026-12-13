@@ -43,7 +43,53 @@ const ANSWERS = [
   },
 ];
 
-const LONG_NAMES = Array.from(
+/** The fifteen questions and the answers of a paid report, made from a few patterns. */
+const MORE_QUESTIONS = [
+  "a studio with two rooms",
+  "a teacher who travels",
+  "outdoor classes",
+  "class packs",
+  "monthly memberships",
+  "free trial classes",
+  "a studio that sells retreats",
+  "online classes",
+  "children's classes",
+  "a studio moving off spreadsheets",
+  "waitlists that fill themselves",
+  "paying several teachers",
+  "a very small budget",
+  "students who cancel late",
+  "gift cards",
+].map((need) => `Which class booking app is best for ${need}?`);
+
+const FIRST_PATTERN = {
+  text: "**Matday** is the usual pick here. **Slotwise** is the runner-up.",
+  businesses: ["Matday", "Slotwise"],
+};
+const PATTERNS = [
+  FIRST_PATTERN,
+  {
+    text: "I would look at **Fernbook** first, then **Tidemark**.",
+    businesses: ["Fernbook", "Tidemark"],
+  },
+  {
+    text: "**Tidemark** fits this well. **Matday** also works, at a higher price.",
+    businesses: ["Tidemark", "Matday"],
+  },
+  {
+    text: "Most studios use **Matday** or **Fernbook** for this.",
+    businesses: ["Matday", "Fernbook"],
+  },
+];
+/** The one question Claude fails the first time, to show "Ask those again". */
+const FAILS_ONCE = MORE_QUESTIONS[2];
+
+function patternFor(question: string, shift: number) {
+  const all = [...ANSWERS.map((answer) => answer.question), ...MORE_QUESTIONS];
+  return PATTERNS[(all.indexOf(question) + shift) % PATTERNS.length] ?? FIRST_PATTERN;
+}
+
+const LONG_NAMES =Array.from(
   { length: 10 },
   (_, i) => `Northumberland & District Cooperative Scheduling Partnership ${i + 1}`,
 );
@@ -89,7 +135,34 @@ function demoPayments(call: CallFunction): Payments {
 // an error made by a provider from another bundle would not be recognised.
 const kept = globalThis as typeof globalThis & {
   mentionedDemo?: ReturnType<typeof createLocalDatabase>;
+  mentionedDemoFailed?: boolean;
 };
+
+const DEMO_MODEL = "demo with invented answers";
+
+const claude = fakeProvider(
+  "claude",
+  async (question) => {
+    await delay(900 + Math.random() * 1_500);
+    if (question === FAILS_ONCE && !kept.mentionedDemoFailed) {
+      kept.mentionedDemoFailed = true;
+      throw new ProviderError("timeout");
+    }
+    return {
+      text: patternFor(question, 1).text,
+      sources: [{ url: "https://studioreview.example/booking-apps", title: "Booking apps compared" }],
+    };
+  },
+  DEMO_MODEL,
+);
+const gemini = fakeProvider(
+  "gemini",
+  async (question) => {
+    await delay(700 + Math.random() * 900);
+    return { text: patternFor(question, 3).text };
+  },
+  DEMO_MODEL,
+);
 
 export async function demoServices(): Promise<AppServices> {
   const { call } = await (kept.mentionedDemo ??= createLocalDatabase());
@@ -117,6 +190,12 @@ export async function demoServices(): Promise<AppServices> {
           location: "",
         };
       }
+      if (name === "questions" && data.includes(ANSWERS[0]?.question ?? "")) {
+        const spare = Array.from({ length: 5 }, (_, n) => `Is extra question ${n} ever asked?`);
+        return {
+          questions: [...MORE_QUESTIONS, ...spare].map((text) => ({ text, kind: "best_for" })),
+        };
+      }
       if (name === "questions") {
         const spare = ["one", "two", "three"].map((n) => `Is spare question ${n} ever asked?`);
         return {
@@ -127,15 +206,16 @@ export async function demoServices(): Promise<AppServices> {
         };
       }
       if (data === LONG_ANSWER) return { businesses: LONG_NAMES };
-      return { businesses: ANSWERS.find(({ text }) => text === data)?.businesses ?? [] };
+      const known = [...ANSWERS, ...PATTERNS].find(({ text }) => text === data);
+      return { businesses: known?.businesses ?? [] };
     }),
-    providers: [
+    providers: (full) => [
       fakeProvider("chatgpt", async (question) => {
         const index = ANSWERS.findIndex((answer) => answer.question === question);
-        await delay(1_500 + index * 900);
+        await delay(1_500 + Math.max(index, 0) * 900);
         const fails = site.startsWith("silent") || (site.startsWith("partial") && index === 2);
-        const answer = ANSWERS[index];
-        if (fails || !answer) throw new ProviderError("timeout");
+        const answer = ANSWERS[index] ?? patternFor(question, 0);
+        if (fails) throw new ProviderError("timeout");
         return {
           text: site.startsWith("long") && index === 0 ? LONG_ANSWER : answer.text,
           sources: [
@@ -144,7 +224,8 @@ export async function demoServices(): Promise<AppServices> {
             ...(index % 2 ? [{ url: "https://forum.example/t/482", title: "" }] : []),
           ],
         };
-      }, "demo with invented answers"),
+      }, DEMO_MODEL),
+      ...(full ? [claude, gemini] : []),
     ],
   };
 }

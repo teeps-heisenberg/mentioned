@@ -42,6 +42,11 @@ export const supabaseEnv = lazyEnv(
 
 export const openaiEnv = lazyEnv(z.object({ OPENAI_API_KEY: z.string().min(1) }));
 
+/** The two assistants that only a paid report asks. */
+export const paidModelsEnv = lazyEnv(
+  z.object({ ANTHROPIC_API_KEY: z.string().min(1), GEMINI_API_KEY: z.string().min(1) }),
+);
+
 /** Only test keys are accepted, so a live key put here by mistake can never take real money. */
 export const stripeEnv = lazyEnv(
   z.object({

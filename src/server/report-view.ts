@@ -13,16 +13,25 @@ const PROBLEMS: Record<string, string> = {
   blocked_address: DESCRIBE_INSTEAD,
   provider_failed: "ChatGPT did not answer just now. Nothing was counted.",
 };
+const PAID_PROBLEM = "Your payment is safe and you will not be charged again.";
 const UNKNOWN_PROBLEM = "Something went wrong on our side. Nothing was counted.";
 
 /** Picks what this viewer may see. Every field is listed, so nothing new leaks by default. */
-export function viewReport(report: Report, deviceHash: string | null): ReportView {
+export function viewReport(
+  report: Report,
+  { deviceHash, paid }: { deviceHash: string | null; paid: boolean },
+): ReportView {
   const failed = report.status === "failed";
   const mayRestart =
     deviceHash === report.deviceHash &&
     !report.isSample &&
-    report.run.trigger === "free" &&
+    !report.isBought &&
     report.runCount < MAX_FREE_RUNS;
+  const full = report.run.trigger !== "free";
+  const unchecked = report.questions.some(({ answers }) =>
+    answers.some(({ status }) => status === "error"),
+  );
+  const mayResume = paid && (failed || (full && report.status === "done" && unchecked));
   return {
     publicId: report.publicId,
     subject: report.profile?.name ?? report.domain ?? report.givenName ?? "",
@@ -32,13 +41,16 @@ export function viewReport(report: Report, deviceHash: string | null): ReportVie
     problem: failed
       ? {
           code: report.errorCode ?? "internal",
-          message: PROBLEMS[report.errorCode ?? ""] ?? UNKNOWN_PROBLEM,
+          message: paid
+            ? PAID_PROBLEM
+            : (PROBLEMS[report.errorCode ?? ""] ?? UNKNOWN_PROBLEM),
         }
       : null,
     profile: report.profile,
     isSample: report.isSample,
+    full,
     canDescribe: mayRestart && (failed || (report.profile !== null && !report.profileCorrected)),
-    canRetry: mayRestart && failed,
+    canRetry: (mayRestart && failed) || mayResume,
     startedAt: report.run.startedAt,
     finishedAt: report.run.finishedAt,
     questions: report.questions.map(({ id, position, text, answers }) => ({
