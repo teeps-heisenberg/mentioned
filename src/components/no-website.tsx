@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { z } from "zod";
+import { trackSubmit } from "@/lib/analytics";
 import { postJson } from "@/lib/api-client";
 import { DescribeForm } from "./report/describe-form";
 
@@ -27,6 +28,7 @@ export function NoWebsite() {
           <DescribeForm
             action="Ask ChatGPT"
             onSubmit={async (description) => {
+              trackSubmit("described");
               const result = await postJson("/api/audits", description, created);
               if (!result.ok) return result.message;
               router.push(`/r/${result.data.publicId}`);

@@ -2,7 +2,11 @@ import type { Metadata, Viewport } from "next";
 import { fontVariables } from "./fonts";
 import "./globals.css";
 
+const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
+
 export const metadata: Metadata = {
+  // Share images need a full address. Without the variable, Next.js uses the one it runs on.
+  ...(siteUrl ? { metadataBase: new URL(siteUrl) } : {}),
   title: { default: "Mentioned: does ChatGPT recommend you?", template: "%s | Mentioned" },
   description:
     "Type your website and see whether ChatGPT recommends your business when buyers ask, who it recommends instead and which sources it used.",

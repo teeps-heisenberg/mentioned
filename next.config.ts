@@ -2,6 +2,12 @@ import type { NextConfig } from "next";
 
 const isDev = process.env.NODE_ENV === "development";
 
+// PostHog answers from names under posthog.com that change over time, so its docs ask for all of
+// them. The address we set is added too, in case it is our own.
+const analytics = process.env.NEXT_PUBLIC_POSTHOG_HOST
+  ? ` https://*.posthog.com ${new URL(process.env.NEXT_PUBLIC_POSTHOG_HOST).origin}`
+  : "";
+
 /**
  * Set here rather than with per-request nonces, because nonces force every page to render on
  * each request and the landing page should stay static. Next.js needs inline scripts and styles
@@ -13,7 +19,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' blob: data:",
   "font-src 'self'",
-  `connect-src 'self'${isDev ? " ws:" : ""}`,
+  `connect-src 'self'${analytics}${isDev ? " ws:" : ""}`,
   "object-src 'none'",
   "base-uri 'self'",
   "form-action 'self'",

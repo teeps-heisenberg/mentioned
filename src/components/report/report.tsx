@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { You } from "@/components/marks";
+import { track, trackWait } from "@/lib/analytics";
 import { postJson } from "@/lib/api-client";
 import { brandVariants } from "@/lib/brand";
 import { MODEL_LABEL, type ReportView } from "@/lib/report-view";
@@ -11,6 +12,7 @@ import { listNames, longDate, numberWord } from "@/lib/words";
 import { Exchange } from "./answer";
 import { DescribeForm, type Description } from "./describe-form";
 import { NamedList } from "./named-list";
+import { ShareButton } from "./share-button";
 import { useLiveReport } from "./use-live-report";
 
 /** The one report page: being made, finished, or stopped with a way forward. */
@@ -24,6 +26,22 @@ export function Report({ initial }: { initial: ReportView }) {
     [name, view.domain],
   );
 
+  const ready = profile !== null;
+  const answered = questions.some(({ answers }) => answers.some((answer) => answer.status === "ok"));
+  useEffect(() => {
+    if (ready) trackWait("profile_shown");
+  }, [ready]);
+  useEffect(() => {
+    if (answered) trackWait("first_result_seen");
+  }, [answered]);
+
+  const seen = useRef<string | null>(null);
+  useEffect(() => {
+    if (status !== "done" || !score || seen.current === view.startedAt) return;
+    seen.current = view.startedAt;
+    track("score_viewed", { mentioned: score.mentionedCount, answered: score.answeredCount });
+  }, [status, score, view.startedAt]);
+
   async function restart(description: Description | null): Promise<string | null> {
     const result = await postJson(
       `/api/audits/${view.publicId}/restart`,
@@ -31,6 +49,7 @@ export function Report({ initial }: { initial: ReportView }) {
       z.object({ publicId: z.string() }),
     );
     if (!result.ok) return result.message;
+    if (description && profile) track("profile_corrected", {});
     restarted(description !== null);
     return null;
   }
@@ -50,6 +69,7 @@ export function Report({ initial }: { initial: ReportView }) {
         ) : profile ? (
           <Business key={view.startedAt} view={view} restart={restart} />
         ) : null}
+        {status === "done" ? <ShareButton title={`${name} in ChatGPT's answers`} /> : null}
       </section>
 
       {questions.length > 0 && status !== "failed" ? (

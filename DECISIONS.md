@@ -322,3 +322,16 @@ before the step that uses it, as `CLAUDE.md` requires.
   reuses the form that already existed for a site we cannot read.
 - `Sun 13 Dec 2026, evening`: **Reports are not listed by search engines.** The link is the only way in, so a
   business owner decides who sees their result.
+- `Sun 13 Dec 2026, evening`: **Analytics sends a short list of allowed fields and nothing else.** A report link is
+  the only key to a report, so addresses, titles and referrers never leave the browser. This also
+  replaces the planned `audit_id` on each event: the visit id is enough to follow the steps.
+- `Sun 13 Dec 2026, evening`: **No analytics cookie.** The visit id lives in the tab and goes when it closes. The cost
+  is that a visitor who comes back tomorrow counts as new.
+- `Sun 13 Dec 2026, evening`: **The analytics library loads after the page works,** and not at all without a key.
+- `Sun 13 Dec 2026, evening`: **Sharing is a quiet link, not a second big button,** because the button on a finished
+  report should be the one that gets the full answer.
+- `Sun 13 Dec 2026, evening`: **The sample report must be a real one.** The landing page already shows an invented
+  example that says so. A link called "sample report" that led to invented results would not be
+  honest, so it waits for the first real run.
+- `Sun 13 Dec 2026, evening`: **The sample opens finished instead of replaying.** The landing page example already
+  shows the marks being drawn, and a reader who asks for a sample wants the result.

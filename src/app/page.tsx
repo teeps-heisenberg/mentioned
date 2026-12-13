@@ -1,5 +1,6 @@
 import { CheckForm } from "@/components/check-form";
 import { ExampleTranscript } from "@/components/example-transcript";
+import { Landed } from "@/components/landed";
 import { Instead, Unchecked, YouDrawn } from "@/components/marks";
 import { NoWebsite } from "@/components/no-website";
 import { Plans } from "@/components/plans";
@@ -8,6 +9,7 @@ import { SiteHeader } from "@/components/site-header";
 export default function HomePage() {
   return (
     <>
+      <Landed />
       <SiteHeader />
       <main>
         <section className="page pt-8 pb-14 lg:pt-10">

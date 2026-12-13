@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { trackSubmit } from "@/lib/analytics";
 import { postJson } from "@/lib/api-client";
 import { parseWebsite } from "@/lib/url";
 
@@ -42,6 +43,7 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
 
     setError(null);
     setPending(true);
+    trackSubmit("typed");
     const result = await postJson("/api/audits", { url }, created);
     if (!result.ok) return fail(result.message);
     router.push(`/r/${result.data.publicId}`);

@@ -398,8 +398,9 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 9. Report page: running state, score, per-question detail, recommended instead, sources,
       method line (models, date, questions, runs). Loading, partial, error and rate-limit states.
       Screenshots at 375 and 1440 px into `qa/`, review against the `brief/DESIGN.md` gate, fix.
-- [ ] 10. Sample report and the example chip, share button, Open Graph image, PostHog client
-      events up to `report_shared`. **Milestone A checked on the local production build.**
+- [x] 10a. Share button, Open Graph image, PostHog client events up to `report_shared`.
+- [ ] 10b. Sample report and the example chip. Needs one real report, so it waits for the Supabase
+      and OpenAI keys. **Milestone A checked on the local production build** waits for the same.
 
 **Milestone B: the paid report is live**
 
@@ -769,3 +770,10 @@ and Google AI Overviews. Running each question several times to average (the met
   total on one phone-width run. 277 tests pass. Screenshots in `qa/`, all with invented answers.
   Not done: Lighthouse, a full keyboard walk (the describe form was filled with the keyboard only),
   and any report with real answers. Next: step 10.
+- `Sun 13 Dec 2026, evening`: **step 10a done.** Share button, share images for the site and for each
+  report, and seven events. A fake collector on this machine received each event once in one full
+  visit, with no address, title or business name in any of them, no cookie and nothing in local
+  storage. 295 tests pass. Not tried against PostHog itself. The copy button was checked with a
+  stand-in clipboard, because the test browser refuses the real one; the phone share sheet was not
+  tried. **Waiting on Abdullah:** `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST`,
+  `NEXT_PUBLIC_SITE_URL`, and the PostHog project setting that discards IP addresses. Next: step 11.
