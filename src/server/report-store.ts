@@ -3,6 +3,7 @@ import { z } from "zod";
 import { profileSchema, type Profile } from "@/lib/profile";
 import {
   answerViewSchema,
+  checkSchema,
   fixSchema,
   questionViewSchema,
   reportStatusSchema,
@@ -42,6 +43,10 @@ const reportSchema = z.object({
   ),
   score: scoreSchema.nullable(),
   fixes: z.array(fixSchema).nullable(),
+  checks: z.array(checkSchema),
+  nextCheckAt: z.string().nullable(),
+  failedCheckAt: z.string().nullable(),
+  checkedToday: z.boolean(),
 });
 
 /** A report as stored. Holds the owner's device hash, so it must never be sent to a browser. */
@@ -144,6 +149,18 @@ export async function resumeRun(call: CallFunction, publicId: string, perDay: nu
   return z
     .enum(["resumed", "not_found", "not_allowed", "rate_limited"])
     .parse(await call("resume_run", { p_public_id: publicId, p_per_day: perDay }));
+}
+
+/** Starts a tracker's own extra check. The stream of the page, or the daily call, then runs it. */
+export async function checkNow(call: CallFunction, publicId: string) {
+  return z
+    .enum(["started", "not_found", "not_allowed", "rate_limited"])
+    .parse(await call("check_now", { p_public_id: publicId }));
+}
+
+/** Starts the checks that are due, and comes back with the reports that have work waiting. */
+export async function startDueChecks(call: CallFunction, limit: number): Promise<string[]> {
+  return z.array(z.string()).parse(await call("start_due_checks", { p_limit: limit }));
 }
 
 export type Lease = ReturnType<typeof createLease>;

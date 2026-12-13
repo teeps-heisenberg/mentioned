@@ -1,11 +1,10 @@
 "use client";
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { z } from "zod";
+import { useEffect, useLayoutEffect, useRef } from "react";
 import { Locked } from "@/components/marks";
-import { track, visitId } from "@/lib/analytics";
-import { postJson } from "@/lib/api-client";
+import { track } from "@/lib/analytics";
 import { PRICE } from "@/lib/products";
+import { Confirming, Problem, TEST_CARD, useStripePage } from "./buy";
 import type { PurchaseStep } from "./use-purchase";
 
 /** What paying adds. The bars cover nothing: the server never sends what is not paid for. */
@@ -20,11 +19,14 @@ export function Paywall({
   publicId,
   facts,
   step,
+  withTracker,
   onLeave,
 }: {
   publicId: string;
   facts: string[];
   step: PurchaseStep;
+  /** Off for someone who already has one and only needs to update their card. */
+  withTracker: boolean;
   onLeave: () => void;
 }) {
   const waiting = step === "confirming" || step === "slow";
@@ -60,7 +62,11 @@ export function Paywall({
             </ul>
           ) : null}
           <div className="mt-8">
-            {waiting ? <Confirming slow={step === "slow"} onLeave={onLeave} /> : <Buy publicId={publicId} />}
+            {waiting ? (
+              <Confirming slow={step === "slow"} onLeave={onLeave} />
+            ) : (
+              <Buy publicId={publicId} withTracker={withTracker} />
+            )}
           </div>
           {step === "cancelled" ? (
             <p role="status" className="mt-4 font-semibold">
@@ -83,9 +89,8 @@ export function Paywall({
   );
 }
 
-function Buy({ publicId }: { publicId: string }) {
-  const [pending, setPending] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
+function Buy({ publicId, withTracker }: { publicId: string; withTracker: boolean }) {
+  const { opening, problem, open } = useStripePage(publicId);
   const button = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -98,66 +103,34 @@ function Buy({ publicId }: { publicId: string }) {
     return () => seen.disconnect();
   }, []);
 
-  // The browser's back button can bring this page back exactly as it was left: still opening.
-  useEffect(() => {
-    const ready = () => setPending(false);
-    window.addEventListener("pageshow", ready);
-    return () => window.removeEventListener("pageshow", ready);
-  }, []);
-
-  async function buy() {
-    setPending(true);
-    setProblem(null);
-    track("checkout_started", { product: "report" });
-    const result = await postJson(
-      "/api/stripe/checkout",
-      { publicId, product: "report", visitId: await visitId() },
-      z.object({ url: z.string().min(1) }),
-    );
-    if (result.ok) return window.location.assign(result.data.url);
-    setProblem(result.message);
-    setPending(false);
-  }
-
   return (
     <>
       <button
         ref={button}
         type="button"
         className="button w-full sm:w-auto"
-        disabled={pending}
-        aria-busy={pending}
-        onClick={buy}
+        disabled={opening !== null}
+        aria-busy={opening === "report"}
+        onClick={() => open("report")}
       >
-        {pending ? "Opening the payment page" : `Get the full report, ${PRICE.report}`}
+        {opening === "report" ? "Opening the payment page" : `Get the full report, ${PRICE.report}`}
       </button>
-      {problem ? (
-        <p role="alert" className="mt-3 font-semibold text-instead">
-          {problem}
+      {withTracker ? (
+        <p className="mt-2 max-w-[36em]">
+          <button
+            type="button"
+            className="link min-h-11 text-left font-semibold"
+            disabled={opening !== null}
+            onClick={() => open("tracker")}
+          >
+            {opening === "tracker"
+              ? "Opening the payment page"
+              : `Or the full report every week, ${PRICE.tracker} a month`}
+          </button>
         </p>
       ) : null}
-      <p className="mt-4 max-w-[36em] text-quiet">
-        One payment, no account. This is a test checkout, so no money moves: use card 4242 4242 4242
-        4242, any future date and any three digits.
-      </p>
+      <Problem>{problem}</Problem>
+      <p className="mt-4 max-w-[36em] text-quiet">No account needed. {TEST_CARD}</p>
     </>
-  );
-}
-
-function Confirming({ slow, onLeave }: { slow: boolean; onLeave: () => void }) {
-  return (
-    <div role="status">
-      <p className="text-lead font-bold">{slow ? "Still confirming" : "Confirming your payment"}</p>
-      <p className="mt-1 max-w-[36em]">
-        {slow
-          ? "This page will unlock by itself. You can also refresh it."
-          : "This takes a few seconds. You can keep reading."}
-      </p>
-      {slow ? (
-        <button type="button" className="link mt-2 min-h-11 font-semibold" onClick={onLeave}>
-          I did not pay
-        </button>
-      ) : null}
-    </div>
   );
 }

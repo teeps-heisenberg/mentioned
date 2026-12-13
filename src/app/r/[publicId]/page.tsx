@@ -7,7 +7,7 @@ import { loadForVisitor, loadFreeView } from "@/server/load-report";
 
 type Props = {
   params: Promise<{ publicId: string }>;
-  searchParams: Promise<{ checkout?: string | string[] }>;
+  searchParams: Promise<{ checkout?: string | string[]; product?: string | string[] }>;
 };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
@@ -29,7 +29,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { publicId } = await params;
   const found = await loadForVisitor(publicId);
   if (!found) notFound();
-  const { checkout } = await searchParams;
+  const { checkout, product } = await searchParams;
   return (
     <>
       <SiteHeader />
@@ -37,6 +37,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
         initial={found.view}
         access={found.access}
         returned={checkout === "success" || checkout === "cancelled" ? checkout : null}
+        product={product === "tracker" ? "tracker" : "report"}
       />
     </>
   );

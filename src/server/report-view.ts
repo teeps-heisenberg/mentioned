@@ -19,7 +19,11 @@ const UNKNOWN_PROBLEM = "Something went wrong on our side. Nothing was counted."
 /** Picks what this viewer may see. Every field is listed, so nothing new leaks by default. */
 export function viewReport(
   report: Report,
-  { deviceHash, paid }: { deviceHash: string | null; paid: boolean },
+  {
+    deviceHash,
+    paid,
+    tracker,
+  }: { deviceHash: string | null; paid: boolean; tracker: boolean },
 ): ReportView {
   const failed = report.status === "failed";
   const mayRestart =
@@ -27,7 +31,8 @@ export function viewReport(
     !report.isSample &&
     !report.isBought &&
     report.runCount < MAX_FREE_RUNS;
-  const full = report.run.trigger !== "free";
+  const { trigger } = report.run;
+  const full = trigger !== "free";
   const unchecked = report.questions.some(({ answers }) =>
     answers.some(({ status }) => status === "error"),
   );
@@ -50,6 +55,7 @@ export function viewReport(
     profile: report.profile,
     isSample: report.isSample,
     full,
+    recheck: trigger === "weekly" || trigger === "manual",
     canDescribe: mayRestart && (failed || (report.profile !== null && !report.profileCorrected)),
     canRetry: (mayRestart && failed) || mayResume,
     startedAt: report.run.startedAt,
@@ -71,5 +77,14 @@ export function viewReport(
     })),
     score: report.score,
     fixes: report.fixes,
+    tracker:
+      paid && tracker
+        ? {
+            checks: report.checks,
+            nextCheckAt: report.nextCheckAt,
+            failedCheckAt: report.failedCheckAt,
+            checkedToday: report.checkedToday,
+          }
+        : null,
   };
 }

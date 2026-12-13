@@ -13,7 +13,7 @@ const read = cache(async (publicId: string, full: boolean) =>
 /** The report as anyone with the link sees it. For titles and previews, whoever asks. */
 export async function loadFreeView(publicId: string) {
   const report = await read(publicId, false);
-  return report && viewReport(report, { deviceHash: null, paid: false });
+  return report && viewReport(report, { deviceHash: null, paid: false, tracker: false });
 }
 
 /** The report as this visitor may see it, and what they have paid for. */
@@ -24,7 +24,11 @@ export async function loadForVisitor(publicId: string) {
   const report = await read(publicId, access.report);
   if (!report) return null;
   return {
-    view: viewReport(report, { deviceHash: viewer.deviceHash, paid: access.report }),
+    view: viewReport(report, {
+      deviceHash: viewer.deviceHash,
+      paid: access.report,
+      tracker: access.tracker,
+    }),
     access,
   };
 }

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import type { Product } from "@/lib/entitlement-rules";
 import { accessSchema, type Access } from "@/lib/report-view";
 
 const FAST_MS = 1_500;
@@ -19,11 +20,13 @@ export function usePurchase(
   publicId: string,
   initial: Access,
   returned: Returned,
+  product: Product,
   onPaid: () => void,
 ) {
+  const hadReport = initial.report;
   const [access, setAccess] = useState(initial);
   const [step, setStep] = useState<PurchaseStep>(() => {
-    if (initial.report || returned === null) return "none";
+    if (initial[product] || returned === null) return "none";
     return returned === "success" ? "confirming" : "cancelled";
   });
   const waiting = step === "confirming" || step === "slow";
@@ -47,7 +50,9 @@ export function usePurchase(
         .then((json: unknown) => accessSchema.parse(json))
         .catch(() => null);
       if (stop.signal.aborted) return;
-      if (found?.report) {
+      if (found?.[product]) {
+        // A tracker added to a finished report changes what the server sends, and nothing is made.
+        if (hadReport) return window.location.replace(`${window.location.pathname}#count`);
         setAccess(found);
         setStep("none");
         onPaid();
@@ -63,7 +68,7 @@ export function usePurchase(
       stop.abort();
       clearTimeout(timer);
     };
-  }, [waiting, publicId, onPaid]);
+  }, [waiting, publicId, product, hadReport, onPaid]);
 
   return { access, step, leave: () => setStep("none") };
 }

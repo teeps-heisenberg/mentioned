@@ -15,6 +15,7 @@ import {
   type ReportView,
 } from "@/lib/report-view";
 import { teaserFacts } from "@/lib/teasers";
+import type { Product } from "@/lib/entitlement-rules";
 import { listNames, longDate, numberWord } from "@/lib/words";
 import { Exchange } from "./answer";
 import { Compared } from "./compared";
@@ -25,6 +26,7 @@ import { NamedList } from "./named-list";
 import { Paywall } from "./paywall";
 import { PrivateLink } from "./private-link";
 import { ShareButton } from "./share-button";
+import { PaymentLate, Tracker, TrackerOffer } from "./tracker";
 import { usePurchase, type Returned } from "./use-purchase";
 import { useLiveReport } from "./use-live-report";
 
@@ -33,19 +35,31 @@ export function Report({
   initial,
   access: initialAccess,
   returned,
+  product,
 }: {
   initial: ReportView;
   access: Access;
   returned: Returned;
+  product: Product;
 }) {
-  const { view, lost, reconnect, restarted, continued } = useLiveReport(initial);
+  const { view, lost, reconnect, restarted, continued, checking } = useLiveReport(initial);
   const { profile, questions, score, status } = view;
   // The news is at the top now, and the paywall they were looking at is gone.
   const onPaid = useCallback(() => {
     continued("questions");
     window.scrollTo({ top: 0, behavior: "instant" });
   }, [continued]);
-  const { access, step, leave } = usePurchase(view.publicId, initialAccess, returned, onPaid);
+  const { access, step, leave } = usePurchase(
+    view.publicId,
+    initialAccess,
+    returned,
+    product,
+    onPaid,
+  );
+  function onCheckStarted() {
+    checking();
+    window.scrollTo({ top: 0, behavior: "instant" });
+  }
 
   const name = profile?.name ?? view.subject;
   const you = useMemo(
@@ -127,13 +141,25 @@ export function Report({
         {view.full && access.key ? (
           <PrivateLink publicId={view.publicId} linkKey={access.key} />
         ) : null}
+        {access.subscription === "past_due" ? <PaymentLate publicId={view.publicId} /> : null}
       </section>
+
+      {view.tracker ? (
+        <Tracker
+          publicId={view.publicId}
+          tracker={view.tracker}
+          running={status !== "done"}
+          canManage={access.subscription !== null}
+          onStarted={onCheckStarted}
+        />
+      ) : null}
 
       {status === "done" && score && !view.isSample && !access.report ? (
         <Paywall
           publicId={view.publicId}
           facts={teaserFacts(score, questions.flatMap(({ answers }) => answers), view.domain)}
           step={step}
+          withTracker={access.subscription === null}
           onLeave={leave}
         />
       ) : null}
@@ -158,6 +184,10 @@ export function Report({
             </>
           )}
         </section>
+      ) : null}
+
+      {view.full && status === "done" && !access.tracker && access.subscription === null ? (
+        <TrackerOffer publicId={view.publicId} step={step} onLeave={leave} />
       ) : null}
 
       {view.full ? named : null}
@@ -200,6 +230,7 @@ function Headline({ view }: { view: ReportView }): ReactNode {
       </>
     );
   }
+  if (status === "questions" && view.recheck) return "Asking the same 20 questions again";
   if (status === "questions") {
     return view.full
       ? "Payment confirmed. Writing 15 more questions"
@@ -254,7 +285,11 @@ function Progress({ view }: { view: ReportView }): ReactNode {
       ? "We use your words to decide what a buyer would ask."
       : "We read the home page to work out what you sell.";
   }
-  if (view.status === "questions") return "None of them will include your name.";
+  if (view.status === "questions") {
+    return view.recheck
+      ? "You can leave this page. It goes on without you."
+      : "None of them will include your name.";
+  }
   if (view.status === "failed") return view.problem?.message;
 
   const settled = answers.filter(({ status }) => status !== "pending").length;
@@ -445,7 +480,7 @@ function Method({ view }: { view: ReportView }) {
           ? `${listNames(fromMemory, 3)} could not, so it answered from what it already knew. `
           : ""}
         {view.questions.length} questions, each asked once{view.full ? " per assistant" : ""}.{" "}
-        {view.full ? "The first five ChatGPT answers come from the free report. " : ""}
+        {view.full && !view.recheck ? "The first five ChatGPT answers come from the free report. " : ""}
         Answers change from day to day.
       </p>
       <Link href="/" className="link mt-6 inline-flex min-h-11 items-center font-semibold">

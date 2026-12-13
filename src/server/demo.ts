@@ -3,7 +3,6 @@ import { setTimeout as delay } from "node:timers/promises";
 import { AppError } from "./errors";
 import { createLocalDatabase } from "./local-database";
 import { fakeProvider, fakeReader } from "./providers/fake";
-import type { CallFunction } from "./database";
 import type { Payments } from "./payments/types";
 import { applyChange } from "./purchase-store";
 import { ProviderError } from "./providers/types";
@@ -14,7 +13,8 @@ import type { AppServices } from "./services";
  * are invented. Type an address starting with "broken", "silent" or "partial" to see a site that
  * cannot be read, an assistant that never answers, and one answer that fails. After paying for
  * "partial" the fix list fails too, until it is asked for again. "long" gives names
- * and answers that are much longer than usual.
+ * and answers that are much longer than usual. "tracked" has eight weeks behind it once the tracker
+ * is bought, and "late" is a tracker whose card fails.
  */
 const ANSWERS = [
   {
@@ -85,6 +85,9 @@ const PATTERNS = [
 /** The one question Claude fails the first time, to show "Ask those again". */
 const FAILS_ONCE = MORE_QUESTIONS[2];
 
+/** Some answers differ from one time to the next, as real ones do. */
+const drift = () => (Math.random() < 0.3 ? 1 : 0);
+
 function patternFor(question: string, shift: number) {
   const all = [...ANSWERS.map((answer) => answer.question), ...MORE_QUESTIONS];
   return PATTERNS[(all.indexOf(question) + shift) % PATTERNS.length] ?? FIRST_PATTERN;
@@ -136,15 +139,31 @@ ${LONG_NAMES.map((name) => `- **${name}** is worth a look.`).join("\n")}
 
 Then there is Tidemark, which comes last. See https://example.com/${"a-very-long-path/".repeat(8)}`;
 
+/** Seven made-up weeks, for addresses that start with "tracked", to show a line with some length. */
+const EARLIER_CHECKS = `
+  with made_up (weeks, mentioned, answered) as (
+    values (7, 9, 60), (6, 11, 60), (5, 10, 60), (4, 12, 58), (3, 17, 60), (2, 16, 60), (1, 21, 60)
+  ), added as (
+    insert into public.runs (audit_id, trigger, status, started_at, finished_at)
+    select id, 'weekly', 'done', now() - make_interval(weeks => weeks), now() - make_interval(weeks => weeks)
+    from public.audits cross join made_up
+    where id = $1 and domain like 'tracked%'
+    returning id, started_at
+  )
+  insert into public.scores (run_id, mentioned_count, answered_count)
+  select added.id, mentioned, answered
+  from added join made_up on added.started_at = now() - make_interval(weeks => weeks)`;
+
 /**
  * Stands in for Stripe: no payment page, and the purchase is recorded three seconds later, the
  * way a webhook arrives after the buyer is already back.
  */
-function demoPayments(call: CallFunction): Payments {
+function demoPayments({ call, db }: Awaited<ReturnType<typeof createLocalDatabase>>): Payments {
   return {
     async startCheckout({ auditId, publicId, product, deviceHash }) {
-      setTimeout(() => {
-        void applyChange(call, {
+      const subscription = product === "tracker" ? crypto.randomUUID() : null;
+      setTimeout(async () => {
+        await applyChange(call, {
           kind: "purchase",
           eventId: crypto.randomUUID(),
           eventType: "demo",
@@ -153,14 +172,37 @@ function demoPayments(call: CallFunction): Payments {
           deviceHash,
           email: null,
           sessionId: crypto.randomUUID(),
-          customerId: null,
-          subscriptionId: product === "tracker" ? crypto.randomUUID() : null,
+          customerId: subscription,
+          subscriptionId: subscription,
           status: product === "tracker" ? "active" : "paid",
           periodEnd: null,
           visitId: null,
         });
+        if (subscription) await db.query(EARLIER_CHECKS, [auditId]);
       }, 3_000);
-      return `/r/${publicId}?checkout=success`;
+      return `/r/${publicId}?checkout=success&product=${product}`;
+    },
+    /**
+     * There is no billing page here, so pressing the button ends the subscription. For an address
+     * that starts with "late" the card fails first, and pressing again repairs it.
+     */
+    async openBilling({ customerId, publicId }) {
+      const { rows } = await db.query<{ domain: string; status: string }>(
+        `select domain, purchases.status from public.purchases
+         join public.audits on audits.id = audit_id where stripe_customer_id = $1`,
+        [customerId],
+      );
+      const late = rows[0]?.domain.startsWith("late");
+      const next = rows[0]?.status === "active" ? "past_due" : "active";
+      await applyChange(call, {
+        kind: "subscription",
+        eventId: crypto.randomUUID(),
+        eventType: "demo",
+        subscriptionId: customerId,
+        status: late ? next : "canceled",
+        periodEnd: null,
+      });
+      return `/r/${publicId}`;
     },
     async readChange() {
       throw new AppError("payment_unverified", "The demo takes no payment events.");
@@ -187,7 +229,7 @@ const claude = fakeProvider(
       throw new ProviderError("timeout");
     }
     return {
-      text: patternFor(question, 1).text,
+      text: patternFor(question, 1 + drift()).text,
       sources: [{ url: "https://studioreview.example/booking-apps", title: "Booking apps compared" }],
     };
   },
@@ -197,19 +239,20 @@ const gemini = fakeProvider(
   "gemini",
   async (question) => {
     await delay(700 + Math.random() * 900);
-    return { text: patternFor(question, 3).text };
+    return { text: patternFor(question, 3 + drift()).text };
   },
   DEMO_MODEL,
 );
 
 export async function demoServices(): Promise<AppServices> {
-  const { call } = await (kept.mentionedDemo ??= createLocalDatabase());
+  const local = await (kept.mentionedDemo ??= createLocalDatabase());
+  const { call } = local;
   let site = "";
   return {
     call,
     hashSecret: "demo-only-not-a-secret-demo-only-not-a-secret",
     dailyBudget: 1_000,
-    payments: demoPayments(call),
+    payments: demoPayments(local),
     async fetchText(url) {
       await delay(1_200);
       site = new URL(url).hostname;

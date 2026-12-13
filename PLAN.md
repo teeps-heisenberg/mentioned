@@ -175,7 +175,7 @@ Scaffold: Next.js 16 App Router, TypeScript, Tailwind 4, ESLint, `src/` director
 | `POST /api/stripe/webhook` | Verifies the signature on the raw body, then grants or revokes access. The only place access is granted. |
 | `POST /api/stripe/portal` | Opens the Stripe Customer Portal for a tracker subscriber (cancel, card). |
 | `GET /api/cron/weekly` | Daily Vercel cron; re-runs trackers that are 7 days old. Checks `Authorization: Bearer <CRON_SECRET>`. |
-| `POST /api/audits/[publicId]/rerun` | Tracker subscribers only: "Check again now", once a day. Lets a reviewer see the trend without waiting a week. |
+| `POST /api/audits/[publicId]/check` | Tracker subscribers only: "Check again now", once a day. Lets a reviewer see the trend without waiting a week. |
 | `/admin` (cut line) | Cost per audit and margin, behind `ADMIN_TOKEN`. |
 | `/login`, `/auth/confirm`, `/reports` (cut line) | Magic-link sign-in to list paid reports on another device. |
 
@@ -419,9 +419,11 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 
 **Milestone C: the tracker**
 
-- [ ] 15. Tracker subscription checkout, daily cron with weekly re-runs, "Check again now",
+- [x] 15. Tracker subscription checkout, daily cron with weekly re-runs, "Check again now",
       trend chart, Customer Portal, `tracker_enabled`. The cron route is tested locally with a
       request carrying the bearer secret.
+- [ ] 15b. The same with real Stripe in test mode: subscribe, open the portal, cancel, and see the
+      page change. Waits for the keys and for the portal settings to be saved once.
 
 **Extras, in this order, each shipped whole or not at all**
 
@@ -817,3 +819,11 @@ and Google AI Overviews. Running each question several times to average (the met
   build all work with no keys. The diagram was drawn in a browser and the cost query was run on a
   local Postgres. Not followed: the "Run it for real" part, because it needs the keys. Measured cost
   is now 14b. **Waiting on Abdullah:** the env values. Next to build: step 15, the tracker.
+- `Sun 13 Dec 2026, night`: step 15 done on invented answers. A buyer can take the tracker from the
+  paywall or after the fix list, sees a line of their count, can check again once a day, and can
+  change their card or cancel. 413 tests pass, 31 of them new, and the build works. Walked in the
+  browser at 1440 and 375 px: buying it first, adding it to a bought report, checking again, the
+  failed card, repairing it, and ending it. The daily call answers 401 without the secret. Not
+  tried: real Stripe and its portal (15b), and Vercel's own daily call, which only runs once the
+  site is live. **Waiting on Abdullah:** the env values, the sixth migration
+  (`20261214090000_tracker.sql`), and the portal settings in Stripe's test mode.

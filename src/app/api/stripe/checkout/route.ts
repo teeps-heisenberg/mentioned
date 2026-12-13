@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { entitlementFor } from "@/lib/entitlement-rules";
+import { entitlementFor, ownSubscription } from "@/lib/entitlement-rules";
 import { viewerOf } from "@/server/access";
 import { AppError } from "@/server/errors";
 import { getPurchases } from "@/server/purchase-store";
@@ -30,8 +30,16 @@ export const POST = route(
     const fresh = viewer.deviceHash ? null : newVisitorCookie(hashSecret);
     const deviceHash = viewer.deviceHash ?? fresh?.deviceHash ?? "";
 
-    if (entitlementFor(await getPurchases(call, publicId), viewer)[product]) {
+    const purchases = await getPurchases(call, publicId);
+    if (entitlementFor(purchases, viewer)[product]) {
       throw new AppError("already_bought", "You already have this. Refresh the page to see it.");
+    }
+    // Their card failed. A second subscription would charge them twice once it works again.
+    if (product === "tracker" && ownSubscription(purchases, viewer)) {
+      throw new AppError(
+        "already_bought",
+        "You already have the tracker, but its last payment did not go through. Update your card instead.",
+      );
     }
 
     const url = await payments.startCheckout({

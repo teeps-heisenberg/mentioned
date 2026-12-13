@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { entitlementFor, type PurchaseFact } from "./entitlement-rules";
+import { entitlementFor, ownSubscription, type PurchaseFact } from "./entitlement-rules";
 
 const report: PurchaseFact = {
   id: "p-report",
@@ -59,5 +59,20 @@ describe("entitlementFor", () => {
 
   it("never matches a purchase with no device to a viewer with no cookie", () => {
     expect(entitlementFor([{ ...report, deviceHash: null }], noCookie)).toEqual(nothing);
+  });
+});
+
+describe("ownSubscription", () => {
+  const late: PurchaseFact = { ...tracker, id: "p-late", status: "past_due" };
+
+  it("finds an active one first, and a late one when there is no other", () => {
+    expect(ownSubscription([report, late, tracker], buyer)).toBe(tracker);
+    expect(ownSubscription([report, late], buyer)).toBe(late);
+  });
+
+  it("finds none that ended, was bought once or belongs to someone else", () => {
+    expect(ownSubscription([report, { ...tracker, status: "canceled" }], buyer)).toBeUndefined();
+    expect(ownSubscription([tracker], stranger)).toBeUndefined();
+    expect(ownSubscription([{ ...tracker, deviceHash: null }], noCookie)).toBeUndefined();
   });
 });

@@ -6,6 +6,7 @@ const STATUS = {
   invalid_url: 400,
   blocked_address: 400,
   payment_unverified: 400,
+  unauthorized: 401,
   forbidden_origin: 403,
   not_entitled: 403,
   not_found: 404,

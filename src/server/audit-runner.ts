@@ -128,13 +128,17 @@ async function prepare(publicId: string, services: Services, lease: Lease): Prom
   }
   const full = isFull(report);
   const missing = (full ? FULL_QUESTIONS : FREE_QUESTIONS) - report.questions.length;
-  if (missing <= 0) return report;
+  const begun = report.questions.some(({ answers }) => answers.length > 0);
+  if (missing <= 0 && begun) return report;
 
-  const { questions, costUsd } = await writeQuestions(
-    { profile, domain: report.domain },
-    services.reader,
-    { count: missing, existing: report.questions.map(({ text }) => text) },
-  );
+  // A later check asks the questions that exist. A trend over other ones would mean nothing.
+  const { questions, costUsd } =
+    missing > 0
+      ? await writeQuestions({ profile, domain: report.domain }, services.reader, {
+          count: missing,
+          existing: report.questions.map(({ text }) => text),
+        })
+      : { questions: [], costUsd: 0 };
   const models = services.providers(full).map(({ name, modelId }) => ({ name, modelId }));
   await lease.saveQuestions(questions, models, costUsd);
   return reload(publicId, services);

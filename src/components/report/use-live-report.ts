@@ -70,10 +70,26 @@ export function useLiveReport(initial: ReportView) {
     setAttempt((count) => count + 1);
   }, []);
 
+  /** The same questions again, from the start. Old answers must not look like new ones. */
+  const checking = useCallback(() => {
+    setView((current) => ({
+      ...current,
+      status: "questions",
+      recheck: true,
+      canRetry: false,
+      questions: [],
+      score: null,
+      fixes: null,
+    }));
+    setLost(false);
+    setAttempt((count) => count + 1);
+  }, []);
+
   return {
     view,
     lost,
     continued,
+    checking,
     reconnect() {
       setLost(false);
       setAttempt((count) => count + 1);

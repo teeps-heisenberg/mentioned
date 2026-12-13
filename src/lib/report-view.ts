@@ -69,6 +69,13 @@ export const fixSchema = z.object({
   answers: z.number(),
 });
 
+/** One finished run of the 20 questions, as a point in the trend. */
+export const checkSchema = z.object({
+  startedAt: z.string(),
+  mentionedCount: z.number(),
+  answeredCount: z.number(),
+});
+
 export const reportStatusSchema = z.enum(["reading", "questions", "running", "done", "failed"]);
 
 export const reportViewSchema = z.object({
@@ -85,6 +92,8 @@ export const reportViewSchema = z.object({
   isSample: z.boolean(),
   /** The paid run: 20 questions on three assistants. Only ever sent to its buyer. */
   full: z.boolean(),
+  /** The same questions asked another time, for a tracker. */
+  recheck: z.boolean(),
   /** This viewer may say what the business is in their own words. */
   canDescribe: z.boolean(),
   canRetry: z.boolean(),
@@ -94,16 +103,30 @@ export const reportViewSchema = z.object({
   score: scoreSchema.nullable(),
   /** What to do first. Null until a paid run has written it, and always null for a free one. */
   fixes: z.array(fixSchema).nullable(),
+  /** Only ever sent to someone whose tracker is active. */
+  tracker: z
+    .object({
+      /** Oldest first. The last is the newest that finished. */
+      checks: z.array(checkSchema),
+      nextCheckAt: z.string().nullable(),
+      /** A later check that did not finish, so it is not shown and not counted. */
+      failedCheckAt: z.string().nullable(),
+      checkedToday: z.boolean(),
+    })
+    .nullable(),
 });
 
 /** What a viewer has paid for, and the key that opens it on another device. */
 export const accessSchema = z.object({
   report: z.boolean(),
   tracker: z.boolean(),
+  /** A subscription paid for on this device, the only place it can be managed from. */
+  subscription: z.enum(["active", "past_due"]).nullable(),
   key: z.string().nullable(),
 });
 
 export type Access = z.infer<typeof accessSchema>;
+export type Check = z.infer<typeof checkSchema>;
 export type Fix = z.infer<typeof fixSchema>;
 export type ReportView = z.infer<typeof reportViewSchema>;
 export type QuestionView = z.infer<typeof questionViewSchema>;

@@ -17,6 +17,7 @@ flowchart TB
     runner["Audit runner<br/>one worker per report"]
     checkout["POST /api/stripe/checkout"]
     webhook["POST /api/stripe/webhook<br/>the only place that gives access"]
+    daily["GET /api/cron/weekly<br/>once a day, with a secret"]
   end
 
   db[("Supabase Postgres<br/>SQL functions, closed to the public")]
@@ -24,6 +25,7 @@ flowchart TB
   openai["OpenAI<br/>ChatGPT, and our reader"]
   others["Anthropic and Google<br/>paid reports only"]
   stripe["Stripe Checkout<br/>test mode"]
+  cron["Vercel's daily call"]
 
   browser -->|website address| create
   browser <-->|live updates| stream
@@ -38,6 +40,9 @@ flowchart TB
   checkout --> stripe
   stripe -->|signed event| webhook
   webhook -->|purchase and full run, together| db
+  cron --> daily
+  daily -->|starts what is due| db
+  daily --> runner
 ```
 
 PostHog is left out of the drawing. It receives a short list of counts from the browser and the
@@ -78,13 +83,32 @@ webhook, and the product works without it.
 Gemini answers without web search. Google's terms do not allow a searched answer to be analysed or
 shown to anyone but the person who asked. The report, the price table and the paywall all say so.
 
+## The tracker
+
+1. It is the same checkout as a subscription, from the paywall or after the list of fixes. The
+   transaction that stores the purchase also plans the first weekly check, seven days after the
+   full report.
+2. Once a day Vercel calls `/api/cron/weekly`. One SQL function picks the trackers whose week is
+   over, adds a `weekly` run to each and sets the next date, all in one transaction. So a call that
+   arrives twice starts nothing twice, and a missed day is caught up the day after.
+3. A check asks the same 20 questions on all three assistants. With other questions the line would
+   mean nothing. "Check again now" does the same once a day, as a `manual` run.
+4. The page shows the share of answers for the last twelve checks. It compares shares and not
+   counts, because an assistant that is down leaves fewer answers to count.
+5. Stripe decides whether the subscription is still good. The webhook asks Stripe for its state
+   on every event. When it ends, the trend and the weekly checks stop, and so does the full report
+   unless it was also bought on its own.
+
+The daily call also finishes paid reports that stopped half way because nobody had the page open.
+
 ## Who may see what
 
 | Viewer | Sees |
 |---|---|
 | Anyone with the report link | The 5 free questions, the answers, the score, who was named, the sources |
 | The browser that made the report | The same, and may correct the business description once |
-| The browser that paid, or one that opened the buyer's private link | Everything |
+| The browser that paid, or one that opened the buyer's private link | Everything that was bought. For a tracker, also the trend and "Check again now" |
+| The browser that paid, and only that one | The billing page at Stripe. A private link is made to be passed on, and a billing page is not |
 
 There are no accounts. A browser is recognised by a random cookie that scripts cannot read, and the
 database holds only a keyed hash of it. The private link carries the purchase id and our signature,
@@ -101,7 +125,7 @@ Nine tables, defined in [supabase/migrations](../supabase/migrations).
 |---|---|
 | `audits` | One report: the site, the business profile, the status, who is working on it |
 | `questions` | The buyer questions, free and paid |
-| `runs` | One pass over the questions: `free` or `full`. `weekly` and `manual` are ready for the tracker |
+| `runs` | One pass over the questions: `free`, `full`, `weekly` or `manual` ("Check again now") |
 | `answers` | One answer from one assistant: text, verdict, names, sources, time, tokens, cost |
 | `scores` | The counts for one run |
 | `fix_lists` | What to fix first, for one paid run |
@@ -126,6 +150,8 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 | A run takes longer than one request may | The runner stops taking new questions after 240 seconds and the stream closes at 280. The browser reconnects and the work goes on |
 | The fix list cannot be written | The report finishes without it, and one button tries again |
 | Some paid answers failed | "Ask again what failed" asks only those, up to 5 times a day |
+| A weekly check fails | It is set aside. The results from before stay on the page with a line that says so, and the next daily call tries again |
+| A subscriber's card fails | The weekly checks stop, the page says why, and one button opens Stripe's page to change the card. They cannot buy a second subscription by mistake |
 | Our database is down when Stripe calls | The webhook answers with an error, so Stripe sends the event again |
 
 ## What keeps it safe
@@ -157,6 +183,7 @@ web searches, $0.01 each. An answer may use up to 3.
 |---|---|---|---|
 | Free report | 5 | $0.05 | $0.15 |
 | Full report, on top of the free one | 35 (15 ChatGPT, 20 Claude) | $0.35 | $1.05 |
+| One tracker check | 40 (20 ChatGPT, 20 Claude) | $0.40 | $1.20 |
 
 Tokens come on top: the answers themselves, the 20 Gemini answers, one short reading call per
 answer, and the calls that write the profile, the questions and the fix list. Those models cost
@@ -198,7 +225,13 @@ checks stop when the day's spend reaches `DAILY_BUDGET_USD`.
   already under way can go past it. Paid reports are never stopped, but their cost counts, so a
   very busy paid day would pause free checks until midnight UTC.
 - **The work lives in web requests.** If everybody closes the page and the server is stopped, a
-  report waits until someone opens it again. Nothing is lost, but nobody is told.
+  report waits until someone opens it again. A paid one is also picked up by the daily call.
+- **The tracker can cost more than it earns.** Four or five weekly checks a month are about $2 to
+  $6 in searches. Someone who also presses "Check again now" every single day adds $12 to $36, and
+  pays $29. The measured cost decides whether that button needs a monthly limit.
+- **Two reports per daily call,** because both have to fit in one request of 300 seconds. That is
+  room for about 14 trackers. The next ones run a day or more late, never not at all.
+- **No email.** A subscriber has to come back to the page to see a new check.
 - **Watching costs a small read every 0.7 seconds** for each open page while a report runs.
 - **One run per question.** Assistants do not give the same answer twice. The report says how many
   answers it counted and that the apps can differ from what we are sent.
@@ -209,7 +242,5 @@ would call the same function. The stream would stop starting work and only read.
 
 ## Not built yet
 
-- **The $29 tracker.** The checkout code and the webhook already handle a subscription, but no
-  button offers it, because the weekly checks and the trend do not exist yet.
 - **Accounts and email.** Buyers use the private link instead.
 - **A live address.** The app has only run on one computer so far.

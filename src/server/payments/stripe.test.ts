@@ -20,7 +20,9 @@ function setup(subscription: Record<string, unknown> = {}) {
             items: { data: [{ current_period_end: 1_800_000_000 }] },
             ...subscription,
           }
-        : { id: "cs_1", object: "checkout.session", url: "https://checkout.stripe.com/c/pay/cs_1" },
+        : path === "/v1/billing_portal/sessions"
+          ? { id: "bps_1", url: "https://billing.stripe.com/p/session/1" }
+          : { id: "cs_1", object: "checkout.session", url: "https://checkout.stripe.com/c/pay/cs_1" },
     );
   });
   const payments = createStripePayments(
@@ -56,8 +58,8 @@ describe("startCheckout", () => {
       "metadata[product]": "report",
       "metadata[device_hash]": "device-hash",
       "metadata[visit_id]": "visit-1",
-      success_url: "https://mentioned.test/r/abcdefghijklmnop?checkout=success",
-      cancel_url: "https://mentioned.test/r/abcdefghijklmnop?checkout=cancelled",
+      success_url: "https://mentioned.test/r/abcdefghijklmnop?checkout=success&product=report",
+      cancel_url: "https://mentioned.test/r/abcdefghijklmnop?checkout=cancelled&product=report",
     });
   });
 
@@ -67,6 +69,20 @@ describe("startCheckout", () => {
     const body = Object.fromEntries(sent[0]?.body ?? []);
     expect(body).toMatchObject({ mode: "subscription", "line_items[0][price]": "price_tracker" });
     expect(body).not.toHaveProperty("metadata[visit_id]");
+  });
+});
+
+describe("openBilling", () => {
+  it("opens the billing page of this customer and comes back to the report", async () => {
+    const { payments, sent } = setup();
+    expect(await payments.openBilling({ customerId: "cus_1", publicId: order.publicId })).toBe(
+      "https://billing.stripe.com/p/session/1",
+    );
+    expect(sent[0]?.path).toBe("/v1/billing_portal/sessions");
+    expect(Object.fromEntries(sent[0]?.body ?? [])).toEqual({
+      customer: "cus_1",
+      return_url: "https://mentioned.test/r/abcdefghijklmnop",
+    });
   });
 });
 

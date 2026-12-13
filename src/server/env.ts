@@ -57,6 +57,9 @@ export const stripeEnv = lazyEnv(
   }),
 );
 
+/** What the daily call has to say to be let in. */
+export const cronEnv = lazyEnv(z.object({ CRON_SECRET: z.string().min(16) }));
+
 /** Limits and the key for hashing visitor details. */
 export const limitsEnv = lazyEnv(
   z.object({

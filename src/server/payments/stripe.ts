@@ -67,10 +67,19 @@ export function createStripePayments(settings: Settings, httpClient?: Stripe.Htt
           device_hash: deviceHash,
           ...(visitId ? { visit_id: visitId } : {}),
         },
-        success_url: `${back}?checkout=success`,
-        cancel_url: `${back}?checkout=cancelled`,
+        success_url: `${back}?checkout=success&product=${product}`,
+        cancel_url: `${back}?checkout=cancelled&product=${product}`,
       });
       if (!session.url) throw new Error("Stripe made a checkout without an address");
+      return session.url;
+    },
+
+    async openBilling({ customerId, publicId }) {
+      // The address works for a short time only, so it is made when someone asks for it.
+      const session = await stripe.billingPortal.sessions.create({
+        customer: customerId,
+        return_url: `${settings.siteUrl}/r/${publicId}`,
+      });
       return session.url;
     },
 

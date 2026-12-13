@@ -17,10 +17,10 @@ export const GET = route(
     const services = await appServices();
     const { call, hashSecret } = services;
     const viewer = viewerOf(request.headers.get("cookie"), publicId, hashSecret);
-    const { report: paid } = await accessTo(call, publicId, viewer, hashSecret);
+    const { report: paid, tracker } = await accessTo(call, publicId, viewer, hashSecret);
     const load = async () => {
       const report = await getReport(call, publicId, paid);
-      return report && viewReport(report, { deviceHash: viewer.deviceHash, paid });
+      return report && viewReport(report, { deviceHash: viewer.deviceHash, paid, tracker });
     };
     if (!(await load())) throw reportNotFound();
 

@@ -1,6 +1,11 @@
 import "server-only";
 import { createHmac, timingSafeEqual } from "node:crypto";
-import { buyersPurchase, entitlementFor, type Viewer } from "@/lib/entitlement-rules";
+import {
+  buyersPurchase,
+  entitlementFor,
+  ownSubscription,
+  type Viewer,
+} from "@/lib/entitlement-rules";
 import type { Access } from "@/lib/report-view";
 import type { CallFunction } from "./database";
 import { getPurchases } from "./purchase-store";
@@ -50,5 +55,10 @@ export async function accessTo(
 ): Promise<Access> {
   const purchases = await getPurchases(call, publicId);
   const bought = buyersPurchase(purchases, viewer);
-  return { ...entitlementFor(purchases, viewer), key: bought ? signKey(bought.id, secret) : null };
+  const subscription = ownSubscription(purchases, viewer)?.status;
+  return {
+    ...entitlementFor(purchases, viewer),
+    subscription: subscription === "active" || subscription === "past_due" ? subscription : null,
+    key: bought ? signKey(bought.id, secret) : null,
+  };
 }

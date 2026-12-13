@@ -385,3 +385,22 @@ before the step that uses it, as `CLAUDE.md` requires.
   that out alone.
 - `Sun 13 Dec 2026, night`: **Cost is given as a range with its working, not as one number.** The only
   honest single number is a measured one, and one query will give it.
+- `Sun 13 Dec 2026, night`: **The tracker is sold in two places.** Quietly under the $19 button, for
+  someone who already knows they want it, and with its own section after the fix list, where the
+  reason to come back is clearest: did the fixes work. The $19 button stays the one that stands out.
+- `Sun 13 Dec 2026, night`: **The same 20 questions every week.** New questions would be more
+  interesting to read, but then a change in the count could come from us and not from the assistants.
+- `Sun 13 Dec 2026, night`: **The line goes from 0 to 100%.** Zooming in would make small moves look
+  dramatic. Answers change from day to day, and the page says so next to the line.
+- `Sun 13 Dec 2026, night`: **A failed check never replaces a good one.** The earlier results stay and
+  the page says which check did not finish. A subscriber should not lose last week's report because
+  an assistant was down this morning.
+- `Sun 13 Dec 2026, night`: **Billing opens only on the device that paid.** The private link is made to
+  be passed around, and Stripe's page shows invoices and a card. The price of this: someone who
+  clears their cookies cannot reach it from our page. Accounts (step 17) would solve that.
+- `Sun 13 Dec 2026, night`: **A late payment blocks a second subscription.** Otherwise a worried buyer
+  with a failed card could end up paying twice.
+- `Sun 13 Dec 2026, night`: **Cut from the tracker:** email alerts (step 17), a line per assistant, and
+  a list of which questions changed. The count and its line answer the question people pay for.
+- `Sun 13 Dec 2026, night`: **Open question for Abdullah:** "Check again now" every day can cost more in
+  searches ($12 to $36 a month) than the $29 it earns. Left as planned until the cost is measured.

@@ -1,6 +1,5 @@
 import "server-only";
 import { z } from "zod";
-import type { PurchaseFact } from "@/lib/entitlement-rules";
 import type { CallFunction } from "./database";
 import type { PaymentChange } from "./payments/types";
 
@@ -10,10 +9,14 @@ const purchasesSchema = z.array(
     product: z.enum(["report", "tracker"]),
     status: z.enum(["paid", "active", "past_due", "canceled"]),
     deviceHash: z.string().nullable(),
+    customerId: z.string().nullable(),
   }),
 );
 
-export async function getPurchases(call: CallFunction, publicId: string): Promise<PurchaseFact[]> {
+/** A purchase, and whose it is at Stripe. For the server only. */
+export type StoredPurchase = z.infer<typeof purchasesSchema>[number];
+
+export async function getPurchases(call: CallFunction, publicId: string): Promise<StoredPurchase[]> {
   return purchasesSchema.parse(await call("get_purchases", { p_public_id: publicId }));
 }
 

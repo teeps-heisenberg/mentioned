@@ -16,7 +16,7 @@ arrive. $19 once adds Claude and Gemini, 15 more questions and a list of what to
 |---|---|
 | Free report | Built |
 | Paying $19 and the full report | Built, with Stripe in test mode |
-| $29 a month tracker | Not built yet. The prices show it, but there is no button to buy it |
+| $29 a month tracker | Built, with Stripe in test mode. It sends no email yet |
 | Live address | Not yet |
 | Tried with real AI answers, real Stripe and the hosted database | Not yet. Everything so far ran on invented answers, a local Postgres and Stripe's own signature code |
 
@@ -44,6 +44,10 @@ Addresses that start like this show the harder cases:
 | `silent.example` | ChatGPT does not answer |
 | `partial.example` | One answer fails. If you then buy, the fix list fails too and can be asked for again |
 | `long.example` | Very long names and answers |
+| `tracked.example` | Buy the weekly one, and there are eight weeks to look at |
+| `late.example` | Buy the weekly one, then press "Change your card or cancel": the card fails. Press again to repair it |
+
+On any other address that button ends the subscription.
 
 You get three checks a day, as a visitor would. Restart the demo for three more.
 
@@ -68,7 +72,7 @@ You get three checks a day, as a visitor would. Restart the demo for three more.
 | `NEXT_PUBLIC_SITE_URL` | Paid reports, link previews | The address people use, such as `http://localhost:3000` |
 | `NEXT_PUBLIC_POSTHOG_PROJECT_TOKEN`, `NEXT_PUBLIC_POSTHOG_HOST` | Counting visits | Optional |
 | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | The check below | The app itself does not use it |
-| `CRON_SECRET` | The tracker | Not used yet |
+| `CRON_SECRET` | The tracker | A random text of 16 characters or more. The daily call has to know it |
 
 **To pay on your own computer,** let the [Stripe CLI](https://docs.stripe.com/stripe-cli) pass
 Stripe's events on while the app runs. It prints the value for `STRIPE_WEBHOOK_SECRET`.
@@ -78,6 +82,15 @@ stripe listen --all-snapshot --forward-to localhost:3000/api/stripe/webhook
 ```
 
 Then buy a report with card number `4242 4242 4242 4242`, any future date and any three digits.
+
+**For the tracker,** save the [customer portal settings](https://dashboard.stripe.com/test/settings/billing/portal)
+once in Stripe's test mode, with cancelling set to the end of the billing period. That is the page
+where a subscriber changes their card or cancels. On Vercel, [vercel.json](vercel.json) makes the
+daily call. On your own computer you can make it yourself:
+
+```bash
+curl -H "Authorization: Bearer YOUR_CRON_SECRET" localhost:3000/api/cron/weekly
+```
 
 **To check that the hosted database is closed to the public,** set the two Supabase keys and the
 address in your shell and run `npm run check:database`. It prints table names and results only.
@@ -111,6 +124,6 @@ with no queue and no second service.
 ## What I would do next
 
 1. Make the first real reports, measure what they cost, and read the fix lists critically.
-2. Build the weekly tracker, which is the part that earns every month.
+2. Send an email when the weekly count drops. Today a subscriber has to come back and look.
 3. Move the work from web requests to a queue, so a report finishes even if nobody is watching.
 4. Ask each question more than once. Assistants change their minds, and one answer is thin evidence.

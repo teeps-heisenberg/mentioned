@@ -43,6 +43,22 @@ export function buyersPurchase(
   return own.find(({ product }) => product === "report") ?? own[0];
 }
 
+/**
+ * A subscription paid for on this device, also when its last payment is late. A private link does
+ * not count: it is made to be passed on, and a billing page is not.
+ */
+export function ownSubscription<Purchase extends PurchaseFact>(
+  purchases: readonly Purchase[],
+  { deviceHash }: Pick<Viewer, "deviceHash">,
+): Purchase | undefined {
+  const own = purchases.filter(
+    (one) => one.product === "tracker" && deviceHash !== null && one.deviceHash === deviceHash,
+  );
+  return (
+    own.find(({ status }) => status === "active") ?? own.find(({ status }) => status === "past_due")
+  );
+}
+
 function ownAndValid(purchases: readonly PurchaseFact[], viewer: Viewer): PurchaseFact[] {
   return purchases.filter(
     ({ id, deviceHash, product, status }) =>
