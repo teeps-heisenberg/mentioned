@@ -1,0 +1,229 @@
+# DECISIONS: Mentioned (working name)
+
+What I took from the products that already exist, what I changed, what I cut, and why. Written
+at planning time (Sun 13 Dec 2026) and updated as the build goes.
+
+## The idea and why now
+
+Buyers ask AI assistants "what is the best X for Y". A business cannot see whether it is being
+recommended: there is no results page to look at. Mentioned answers that for one website in
+under a minute.
+
+Evidence, with dates (read 13 Dec 2026 through a fetch tool; re-open before quoting publicly):
+
+- Google, Q2 2026 results, 22 Jul 2026: AI Mode passed 1 billion monthly users.
+  https://blog.google/company-news/inside-google/message-ceo/alphabet-earnings-q2-2026/
+- ChatGPT at 900 million weekly users, 27 Feb 2026.
+  https://techcrunch.com/2026/02/27/chatgpt-reaches-900m-weekly-active-users
+- Profound raised $180M at a $1.8bn valuation, 15 Sep 2026.
+  https://thenextweb.com/news/profound-180m-series-d-ai-answer-engine-optimisation
+- Peec AI: $21M raised, over $4M yearly revenue in 10 months, 17 Nov 2025.
+  https://techcrunch.com/2025/11/17/as-ai-search-upends-brand-discovery-peec-ai-hits-4m-arr-and-raises-21m
+- HubSpot, Semrush and Ahrefs each now ship a free checker plus a paid tracker (links below).
+- Not verified: search trend data and the number of launches in this category.
+
+## Reference product teardown
+
+The 8x brief gave no reference product. The popup still asks for "reference, not blueprint", so
+the reference here is the category: the tools that already sell AI visibility.
+
+How this was done, honestly: by reading each product's own site and pricing page on 13 Dec 2026.
+I did **not** run their free checkers hands-on (that needs form submissions I had not been asked
+to make), and G2 and Capterra blocked reading, so user-reported friction is thin. Prices marked
+UNVERIFIED were not visible or were inconsistent.
+
+| Product | Core job | First run for a stranger | Cheapest paid plan | Friction seen on the site |
+|---|---|---|---|---|
+| Profound (tryprofound.com/pricing) | Daily brand tracking across many answer engines, for enterprises | "Get a Demo" only | Custom. Its FAQ says the $399 and $499 plans were retired in Sep 2026 | No public price, a sales call before any result |
+| Peec AI (peec.ai/pricing) | Daily prompt tracking for marketing teams and agencies | Sign up for a trial, approve suggested prompts; docs say insights "within your first week" | $95 a month: 50 prompts, 3 models. Extra model $30 a month | A reviewer (marketermilk.com, 17 Nov 2026) says it does not tell you how to get mentioned more |
+| Otterly.AI (otterly.ai/pricing) | Daily prompt monitoring with reports | Sign up, 7-day trial, no card; you write the prompts | €29 a month: 16 prompts, 4 engines. Next tier €189 | Credit maths (2,000 credits = 16 prompts), big jump between tiers |
+| AthenaHQ (athenahq.ai/pricing) | Monitor and act, for enterprise teams | Sign up free, or a 10 minute audit, or a demo | Free tier with credits; then $295 a month | Pricing per "AI response" credit; prompt counts not stated |
+| HubSpot AEO Grader (hubspot.com/aeo-grader) | Free one-time score for a brand | No account; type company, location, products, industry; a form gates the full report | Free. Paid HubSpot AEO beta $50 a month: 25 prompts, 3 engines | Says results are "based on their training data"; a five-part score, not buyer questions |
+| Semrush AI Visibility (semrush.com) | AI visibility inside an SEO suite | Free checker takes a domain, 3 a day | $99 a month standalone per its help page, bundles from $199 on its pricing page: UNVERIFIED which is current | Eight separate reports; Claude not listed |
+| Ahrefs Brand Radar (ahrefs.com/brand-radar) | Brand mentions over a pre-collected prompt index | Free checker takes a brand name, no sign-up, top 5 per section | "Starts at $50/mo" for custom prompts; per-tier prices UNVERIFIED | Its FAQ says brands with little search demand get less from the index |
+| Exploding Topics checker | 0 to 100 score from 150 queries | No sign-up; brand, URL, category, one competitor | Free | A score, not the answers |
+| Frase checker | Domain in, ChatGPT result | Email unlocks the other two engines | Free | Email gate |
+
+**The core job these products do, in one sentence:** tell a marketing team, every day, how
+often AI assistants mention their brand across a list of prompts they maintain.
+
+**The moments that matter in their loop:** (1) setting up the brand and the prompt list,
+(2) the first dashboard with a visibility number, (3) the competitor comparison, (4) the
+sources view, (5) the upgrade when you run out of prompts, models or credits.
+
+**How they make money:** monthly subscriptions sold by prompt count, engine count and credits,
+from €29 to several hundred dollars, or enterprise contracts. Free checkers exist as lead
+magnets and return a score. None of the ones I read sells a one-off report.
+
+**The gap for a small business owner or indie founder:**
+
+1. They get a score, not the thing itself. None of the free tools I read shows a stranger the
+   real buyer questions, the answers and who was recommended instead, without an account.
+2. They are asked for a monthly plan before they know if they have a problem.
+3. The language is credits, prompts and share of voice, and the next step is missing.
+
+### Keep, change, cut, add
+
+| | What | Why (user or revenue) |
+|---|---|---|
+| **Keep** | The measured idea: the same questions, several models, a count of mentions | It is what a single chat cannot do, and it is the reason to pay |
+| **Keep** | Competitors named instead of you | It is the most motivating line on the page; loss is clearer than a score |
+| **Keep** | Sources the models cited | It turns "you are invisible" into "get listed here" |
+| **Keep** | Weekly re-checks as the recurring product | Answers change; a repeat check is an honest reason for a subscription |
+| **Change** | Setup. They ask you to write or approve a prompt list. We read the website and write the buyer questions ourselves | The first minute is judged. An owner does not know what a "prompt" is |
+| **Change** | The headline number. "Mentioned in 2 of 5 answers", not "38 visibility score" | A count of real answers needs no explanation and cannot be doubted |
+| **Change** | First result with no account, shown live as each answer lands | The streaming results are the onboarding; nothing to read first |
+| **Change** | Pricing. A $19 one-off report before any subscription | An owner will pay once to see the full picture long before they will commit monthly. No competitor I read sells this |
+| **Change** | Paying needs no account. Stripe collects the email; the report unlocks in place | Fewer steps at the exact moment of intent; no email delivery risk in the paid path |
+| **Change** | Weekly, not daily, tracking | Cuts model cost by 7 and matches how often a small business can act |
+| **Cut** | Dashboards, filters, tags, teams, roles, exports | One page with one job. Fewer features done well |
+| **Cut** | Credits and prompt quotas | Two prices, each a plain sentence |
+| **Cut** | Ten engines. We run three names everyone knows | Each extra engine adds cost and noise, not understanding |
+| **Cut** | Sales demos, onboarding calls, trials that need a card | The free audit is the trial |
+| **Add** | A fix list in plain words, each item tied to a stored answer or source | "What do I do now" is the missing step in the tools I read, and it is what the $19 buys |
+| **Add** | A public link and preview image for every report | The report is the outreach: send a founder their own result |
+| **Add** | Anyone holding a report link can buy the unlock, not only the person who ran it | Makes the outreach plan for the first 100 users actually convert |
+| **Add** | The method on every report: models, date, questions, runs, and that API answers can differ from the apps | Trust. Competitors bury this |
+
+## Pricing and paywall
+
+- **Free:** one audit, 5 questions, ChatGPT only, score, answers, competitors, sources.
+- **Full report, $19 once:** 20 questions, ChatGPT, Claude and Gemini, the fix list, the
+  three-model competitor table.
+- **Tracker, $29 a month:** the full report re-run every week, a trend line, "check again now".
+- **Paywall position:** directly under the free score, at the moment the user has just learned
+  who is being recommended instead of them. The locked parts are visible, blurred and labelled,
+  with real facts from the free run as the hook.
+- **Why they pay:** the free result creates a specific worry ("ChatGPT names three competitors
+  and not me"). $19 answers the two follow-up questions that worry raises: is it the same on
+  Claude and Gemini, and what do I do about it.
+- **Estimated cost** from list prices (to be replaced with measured numbers): free audit about
+  $0.06, full report about $0.80, tracker about $3.40 a month.
+- **Open question for Abdullah:** the tracker at $29 a month sits level with Otterly Lite (€29,
+  daily, 16 prompts). Ours is weekly with 20 questions on 3 models and a fix list. The spec's
+  price stands unless you want to undercut (for example $12). Not blocking: it is one Stripe price.
+
+## Pushback raised at planning, and the outcome
+
+1. **Magic link before paying (spec).** Problem: Supabase's built-in email sends 2 an hour and
+   only to project team addresses, and a sign-in step at the moment of payment is where a
+   reviewer gets stuck. Alternative: pay first, account after. **Abdullah chose the alternative.**
+2. **Eight features, two products, PDF, alerts, compare and admin in 72 hours (spec).** Problem:
+   a wide build that half works scores worse on both judged criteria. Alternative: free loop and
+   the $19 report first, the tracker second, the rest on a written cut line. **Abdullah chose the
+   alternative.**
+
+## Changes from `brief/ARCHITECTURE.md` and `brief/PRODUCT-SPEC.md`
+
+| Guide said | Plan does | Why |
+|---|---|---|
+| Separate share token for a public view | One unguessable report URL; the server only sends paid sections to the buyer | One link to share and to pay from; simpler to reason about and to test |
+| Access by owner or anonymous token | Access by purchase: buyer device, or a private link key, or (later) the signed-in buyer | Lets someone who was sent a report buy their own unlock |
+| Magic-link sign-in when saving or paying | Accounts moved to the cut line; a private link reopens a paid report | See pushback 1; also avoids custom SMTP on the critical path |
+| Audit waits for "business confirmed" | Audit runs straight away; one "Not right? Fix it" correction restarts it | Never a blank wait; most profiles will be right |
+| `invoice.payment_failed` and three other events | Adds `checkout.session.async_payment_succeeded` and `invoice.paid`, checks `payment_status` | Stripe's current fulfilment and subscription guides |
+| Structured output for mention analysis | Brand match and position are pure tested functions; only the competitor list uses a structured model call | Deterministic where it can be; cheaper; testable |
+| "Sources cited" from one call | Answer call with web search (plain text), then a separate structured analysis call | Structured output with web search in one call is not confirmed for any provider |
+| Paid audit in one invocation or batches | Resumable runner: work state in the database, stream closes at 240 s and the client reconnects | Vercel Hobby cuts streams at 300 s; 60 calls can pass that |
+| Hosted limiter or Postgres counter | Postgres counter | No extra vendor or key; volume is tiny |
+| Cron weekly | Cron daily that picks trackers 7 days old | Hobby cron runs at most daily and drifts up to 59 minutes |
+| `middleware`, anon and service_role keys | `proxy.ts` (only if accounts ship), publishable and secret keys | Next.js 16 and current Supabase docs |
+
+## Small decisions made at planning (reversible)
+
+- **Free model is ChatGPT.** It is the name buyers use, so "ChatGPT did not mention you" is the
+  strongest first line. Gemini would be cheaper to run free (5,000 free grounded requests a
+  month). One config value to switch.
+- **Low-cost model tier for all three** (`gpt-6-luna`, `claude-haiku-5-5`,
+  `gemini-3.5-flash-lite`), with web search on. Stated on every report. Mid-tier is a config change.
+- **Web search on, including the free audit.** Without it there are no sources and the answers
+  are further from what the apps say. It is most of the cost (about 1 cent per answer).
+- **Example chip replays a stored real report** marked "Sample" with its date. Instant, free and
+  honest. Which site to use as the sample: Abdullah picks at step 10.
+- **Cache Components off** in the Next.js scaffold: every screen is per-request data.
+- **Hashes, not raw values,** for IPs and device tokens.
+- **Working name stays "Mentioned"** until Abdullah says otherwise.
+
+## Sources for the technical facts in `PLAN.md` (read 13 Dec 2026)
+
+- Vercel: /docs/functions/configuring-functions/duration, /docs/functions/limitations,
+  /docs/fluid-compute, /docs/functions/streaming-functions, /docs/cron-jobs,
+  /docs/cron-jobs/usage-and-pricing, /docs/cron-jobs/manage-cron-jobs, /legal/terms
+- Next.js: /docs/app/guides/upgrading/version-16, /docs/app/api-reference/file-conventions/proxy,
+  /docs/app/api-reference/file-conventions/route, /docs/app/api-reference/cli/create-next-app,
+  /docs/app/api-reference/functions/after, /docs/app/api-reference/functions/image-response
+- Stripe: docs.stripe.com/checkout/fulfillment, /payments/checkout/build-subscriptions,
+  /billing/subscriptions/webhooks, /webhooks, /webhooks/signature, /testing, /keys,
+  /api/checkout/sessions/create
+- Supabase: /docs/guides/auth/server-side/creating-a-client, /docs/guides/api/api-keys,
+  /docs/guides/auth/auth-email-passwordless, /docs/guides/auth/auth-smtp
+- PostHog: posthog.com/docs/libraries/next-js, /docs/advanced/proxy/nextjs
+- shadcn/ui: ui.shadcn.com/docs/installation/next, /docs/tailwind-v4
+- OpenAI: developers.openai.com/api/docs/pricing, /models, /guides/tools-web-search,
+  /guides/structured-outputs
+- Anthropic: platform.claude.com/docs/en/about-claude/pricing, /about-claude/models/overview,
+  /agents-and-tools/tool-use/web-search-tool, /build-with-claude/structured-outputs
+- Google: aistudio.google.com/docs/pricing, /docs/models, /docs/google-search,
+  /docs/structured-output
+
+These were read by research agents and summarised to me. Each one is re-read by `/8x-build`
+before the step that uses it, as `CLAUDE.md` requires.
+
+## Mismatches between the kit and the real brief (for Abdullah to decide)
+
+1. The brief has no reference product; `/8x-plan` step 2 and `/8x-ship` scene 2 assume one.
+   Handled here with the category teardown.
+2. Fixed 13 Dec: `/8x-ship` said a 3 to 5 minute Loom; the brief says 5 to 10 minutes.
+3. Fixed 13 Dec: `/8x-ship`'s note outline now lists the four sections the brief requires (idea,
+   journey, monetisation, first 100 paying users).
+4. `/8x-qa` expects a Playwright MCP server. This session has the app's built-in browser instead.
+5. `/8x-build` expects the Stripe CLI. It is not installed on this machine.
+6. Fixed 13 Dec: the guard hook now covers the Grep tool when its path or glob names an env or
+   key file (7 new test cases). Known limit: a search across a whole folder is not blocked, so
+   `.gitignore` must list `.env*` from the first commit (step 1) and searches stay scoped to
+   source folders.
+7. `brief/BRIEF.md` still has placeholder start and due times.
+
+## Log
+
+- `Sun 13 Dec 2026 14:00 PKT`: planning decisions above recorded. Nothing cut yet beyond the
+  planned cut line.
+- `Sun 13 Dec 2026`: **Abdullah removed the clock.** We stop planning around the 72-hour window
+  and build in priority order while we can. 8x's own site says of assignments: "The timer is
+  tracked and never enforced." The time budget in `PLAN.md` became a build order with three
+  rules: always shippable, polish before breadth, submit-ready at each milestone. This overrides
+  the "Scope to the clock" rule in `CLAUDE.md` for hours, not for order.
+- `Sun 13 Dec 2026`: **Design ambition raised at Abdullah's request.** Every UI step now runs
+  through the design skills (`impeccable`, `ui-ux-pro-max`, `frontend-design` and others; table
+  in `PLAN.md`). 8x's site (8x.careers) is the craft bar. What we take: full commitment to one
+  hue, type as the main visual, the product shown working inside the page, a choreographed
+  entrance. What we do not take: their palette, typefaces, photography or fog effect, because
+  that is their identity and their popup asks for a reference, not a blueprint. The motion
+  limit in `brief/DESIGN.md` (150 to 250 ms) now applies to the report page only; the landing
+  gets an entrance sequence and scroll moments, with reduced-motion respected.
+- `Sun 13 Dec 2026`: **Visual direction chosen by Abdullah: "The marked-up transcript".** An AI
+  answer is a document and we mark it up with pens: a highlighter stroke means "you were
+  mentioned", a pen underline marks the competitors named, and black redaction bars cover locked
+  sections. Why this over "The guidebook": the look is the product's own mechanism, it needs no
+  legend, it works without colour, and redaction bars cannot leak paid data the way a blur over
+  real content can. This replaces the "blurred" paywall in `brief/DESIGN.md` and the spec.
+  Rejected: a dark "departures board" look, as too close to the usual AI dashboard.
+- `Sun 13 Dec 2026`: **Primary audience for design: indie founder or small software owner.**
+  Chosen by Claude when Abdullah said to pick what is best; reason and secondary audiences are
+  in `PRODUCT.md`. Open to his correction.
+- `Sun 13 Dec 2026, evening`: **Abdullah: git local for now, Vercel after the build is complete.**
+  The spec said "live on Vercel from hour one". Concern I recorded: some things only the platform
+  can prove (stream buffering, the 300 s function limit, cron, the client IP header, env set-up,
+  the Open Graph image), and finding them late costs more. How it is contained: those limits
+  were read from Vercel's docs before planning, platform-specific code is kept to a few files,
+  every milestone is proven on the local production build, and going live is its own step
+  (20a) with a checklist of exactly those items.
+- `Sun 13 Dec 2026, evening`: **Stripe CLI will be installed** (Abdullah approved). With no
+  deployed URL it is the only way a signed webhook reaches the app during the build.
+- `Sun 13 Dec 2026, evening`: **Engineering standards written into `PLAN.md`** at Abdullah's
+  request: one error type and route wrapper, a failure table for what the user sees, timeouts
+  and bounded retries on every outside call, Zod at every boundary, validated env, database
+  constraints, security headers, structured logs without personal data, strict TypeScript, CI.
+- `Sun 13 Dec 2026`: **Impeccable's engine not downloaded.** It would fetch and run a program;
+  Abdullah asked for the best and most token-efficient route, so its playbooks are followed by
+  hand. Build path is code-first, his choice.

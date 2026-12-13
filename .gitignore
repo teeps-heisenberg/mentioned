@@ -1,0 +1,33 @@
+# secrets: real values live only on Abdullah's machine and in the Vercel dashboard
+.env*
+!.env.example
+*.pem
+*.key
+
+# dependencies
+/node_modules
+
+# next.js
+/.next/
+/out/
+next-env.d.ts
+
+# build and test output
+/build
+/coverage
+*.tsbuildinfo
+/test-results/
+/playwright-report/
+
+# vercel and supabase local state
+.vercel
+supabase/.temp/
+supabase/.branches/
+
+# local agent settings
+.claude/settings.local.json
+
+# misc
+.DS_Store
+Thumbs.db
+npm-debug.log*

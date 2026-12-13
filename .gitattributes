@@ -1,0 +1,7 @@
+# Keep LF line endings in the repo and the working copy on every machine.
+# Without this, Git on Windows checks shell scripts out with CRLF and bash cannot run them.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary
+*.woff2 binary
