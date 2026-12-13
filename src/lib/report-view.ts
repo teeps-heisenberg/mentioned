@@ -57,6 +57,8 @@ export const reportViewSchema = z.object({
   /** The website, or the name of a business that was described. */
   subject: z.string(),
   domain: z.string().nullable(),
+  /** The owner described the business, so there is no page to read. */
+  described: z.boolean(),
   status: reportStatusSchema,
   /** Why it stopped, in words for the reader. */
   problem: z.object({ code: z.string(), message: z.string() }).nullable(),

@@ -1,6 +1,7 @@
 import { CheckForm } from "@/components/check-form";
 import { ExampleTranscript } from "@/components/example-transcript";
 import { Instead, Unchecked, YouDrawn } from "@/components/marks";
+import { NoWebsite } from "@/components/no-website";
 import { Plans } from "@/components/plans";
 import { SiteHeader } from "@/components/site-header";
 
@@ -20,6 +21,7 @@ export default function HomePage() {
           <p className="max-w-[40em] text-quiet">
             Five questions a real buyer would ask, answered in about a minute. Free, with no account.
           </p>
+          <NoWebsite />
         </section>
 
         <div className="page pb-24 lg:pb-32">

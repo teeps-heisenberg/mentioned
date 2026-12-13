@@ -308,3 +308,17 @@ before the step that uses it, as `CLAUDE.md` requires.
   and a sentence. It replaces the planned profile editor.
 - `Sun 13 Dec 2026, evening`: **The model lists names; plain text matching decides the verdict.** So
   "mentioned" can always be checked by reading the answer.
+- `Sun 13 Dec 2026, evening`: **No `loading.tsx`.** With it, Next.js starts sending the page before it knows
+  whether the report exists, so a wrong link answered 200. Without it, a wrong link is a real 404.
+  The report is one quick read, and the page itself shows the wait while answers are made.
+- `Sun 13 Dec 2026, evening`: **The ranked list is drawn with the same pen as the answers:** a yellow stroke for
+  you, red strokes for the others, each as long as its count, with the count written beside it. A
+  chart library would have added a second visual language for four to eight rows.
+- `Sun 13 Dec 2026, evening`: **A long answer opens at the sentence that names you,** with the whole answer one
+  click away. If you are not in it, it opens at the start.
+- `Sun 13 Dec 2026, evening`: **The line under the score says who was named,** because that is the next thing an
+  owner asks.
+- `Sun 13 Dec 2026, evening`: **A business with no website can be checked too,** from a name and one sentence. It
+  reuses the form that already existed for a site we cannot read.
+- `Sun 13 Dec 2026, evening`: **Reports are not listed by search engines.** The link is the only way in, so a
+  business owner decides who sees their result.

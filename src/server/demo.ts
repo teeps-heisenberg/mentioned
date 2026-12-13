@@ -9,7 +9,8 @@ import type { AppServices } from "./services";
 /**
  * `npm run demo`: every screen with no accounts and no keys. The businesses, answers and links
  * are invented. Type an address starting with "broken", "silent" or "partial" to see a site that
- * cannot be read, an assistant that never answers, and one answer that fails.
+ * cannot be read, an assistant that never answers, and one answer that fails. "long" gives names
+ * and answers that are much longer than usual.
  */
 const ANSWERS = [
   {
@@ -39,8 +40,24 @@ const ANSWERS = [
   },
 ];
 
-async function create(): Promise<AppServices> {
-  const { call } = await createLocalDatabase();
+const LONG_NAMES = Array.from(
+  { length: 10 },
+  (_, i) => `Northumberland & District Cooperative Scheduling Partnership ${i + 1}`,
+);
+const LONG_ANSWER = `${"This is a long introduction that does not name anyone yet. ".repeat(9)}
+
+${LONG_NAMES.map((name) => `- **${name}** is worth a look.`).join("\n")}
+
+Then there is Tidemark, which comes last. See https://example.com/${"a-very-long-path/".repeat(8)}`;
+
+// Only the database is shared. Each route is its own bundle with its own copy of our classes, so
+// an error made by a provider from another bundle would not be recognised.
+const kept = globalThis as typeof globalThis & {
+  mentionedDemo?: ReturnType<typeof createLocalDatabase>;
+};
+
+export async function demoServices(): Promise<AppServices> {
+  const { call } = await (kept.mentionedDemo ??= createLocalDatabase());
   let site = "";
   return {
     call,
@@ -73,6 +90,7 @@ async function create(): Promise<AppServices> {
           })),
         };
       }
+      if (data === LONG_ANSWER) return { businesses: LONG_NAMES };
       return { businesses: ANSWERS.find(({ text }) => text === data)?.businesses ?? [] };
     }),
     providers: [
@@ -83,21 +101,14 @@ async function create(): Promise<AppServices> {
         const answer = ANSWERS[index];
         if (fails || !answer) throw new ProviderError("timeout");
         return {
-          text: answer.text,
+          text: site.startsWith("long") && index === 0 ? LONG_ANSWER : answer.text,
           sources: [
             { url: "https://studioreview.example/booking-apps", title: "Booking apps compared" },
             { url: "https://teachertools.example/students", title: "What students want" },
             ...(index % 2 ? [{ url: "https://forum.example/t/482", title: "" }] : []),
           ],
         };
-      }),
+      }, "demo with invented answers"),
     ],
   };
-}
-
-// Kept on globalThis, because the development server loads this file again after an edit.
-const kept = globalThis as typeof globalThis & { mentionedDemo?: Promise<AppServices> };
-
-export function demoServices(): Promise<AppServices> {
-  return (kept.mentionedDemo ??= create());
 }

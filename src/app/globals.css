@@ -170,6 +170,12 @@
     margin-inline: -0.1em;
   }
 
+  /* In a headline that wraps, a shorter stroke clears the letters that hang from the line above. */
+  .text-display .mark-you {
+    background-position: 0 66%;
+    background-size: 100% 88%;
+  }
+
   /* Red pen: named instead of you. Thicker and rougher than a link, which stays a thin line. */
   .mark-instead {
     background: var(--stroke-instead) no-repeat 0 100% / 100% 0.3em;
@@ -239,6 +245,27 @@
     border-radius: 1px;
   }
 
+  /* A count as a pen stroke: the length is the share of answers. */
+  .share {
+    display: block;
+    height: 1.1em;
+    width: calc(var(--share) * 100%);
+  }
+
+  .share-you {
+    background: var(--stroke-you) no-repeat 0 50% / 100% 100%;
+  }
+
+  .share-instead {
+    background: var(--stroke-instead) no-repeat 0 50% / 100% 0.3em;
+  }
+
+  /* Ruled lines where an answer will be written, the height of a short one. */
+  .waiting > div {
+    height: calc(var(--text-lead) * 1.55);
+    border-bottom: 1px solid var(--line);
+  }
+
   .link {
     text-decoration-line: underline;
     text-decoration-thickness: 1px;
@@ -296,6 +323,28 @@
       animation: wipe var(--draw-for, 420ms) var(--ease-pen) var(--draw-after, 0ms) backwards;
     }
 
+    .waiting > div {
+      position: relative;
+    }
+
+    .waiting > div::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 -1px;
+      height: 1px;
+      background: var(--text-quiet);
+      transform-origin: 0 50%;
+      animation: writing 2.4s var(--ease-pen) infinite;
+    }
+
+    .waiting > div:nth-child(2)::after {
+      animation-delay: 300ms;
+    }
+
+    .waiting > div:nth-child(3)::after {
+      animation-delay: 600ms;
+    }
+
     @supports (animation-timeline: view()) {
       .reading {
         view-timeline: --reading block;
@@ -322,6 +371,20 @@
 @keyframes underline {
   from {
     background-size: 0% 0.3em;
+  }
+}
+
+@keyframes writing {
+  0% {
+    transform: scaleX(0);
+  }
+  60% {
+    transform: scaleX(1);
+    opacity: 1;
+  }
+  100% {
+    transform: scaleX(1);
+    opacity: 0;
   }
 }
 

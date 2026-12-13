@@ -395,7 +395,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
       route with the runner and analysis. Prove with `curl` that events arrive one by one. (Done
       on `npm run demo`, with invented answers. A real run waits for the Supabase and OpenAI keys.)
-- [ ] 9. Report page: running state, score, per-question detail, recommended instead, sources,
+- [x] 9. Report page: running state, score, per-question detail, recommended instead, sources,
       method line (models, date, questions, runs). Loading, partial, error and rate-limit states.
       Screenshots at 375 and 1440 px into `qa/`, review against the `brief/DESIGN.md` gate, fix.
 - [ ] 10. Sample report and the example chip, share button, Open Graph image, PostHog client
@@ -460,7 +460,8 @@ is not green if it breaks one.
 
 **Errors the user sees**
 
-- `error.tsx`, `global-error.tsx`, `not-found.tsx` and `loading.tsx` exist from step 1.
+- `error.tsx`, `global-error.tsx` and `not-found.tsx` exist from step 1. (`loading.tsx` was removed
+  in step 9, see `DECISIONS.md`.)
 - Every error message says what happened and what to do next. No dead ends.
 - The stream reconnects with backoff and resumes from the database; after three failures the
   page says so and offers "Try again". A dropped connection never loses finished answers.
@@ -761,3 +762,10 @@ and Google AI Overviews. Running each question several times to average (the met
   check was refused. These are invented answers with made-up delays, not a speed measurement.
   **Waiting on Abdullah:** Supabase keys and both migrations, `OPENAI_API_KEY`, `HASH_SECRET` (32
   characters or more), `DAILY_BUDGET_USD`. Next: step 9.
+- `Sun 13 Dec 2026, evening`: **step 9 done on the demo.** Report page at `/r/<id>`, the "No website?"
+  form, and every stopped state. Looked at in the browser at 375, 768 and 1440 px, light and dark:
+  running, finished, one answer missing, site not readable, ChatGPT silent, connection lost, limit
+  reached, very long names. No sideways scroll; page movement while answers arrive was 0.093 in
+  total on one phone-width run. 277 tests pass. Screenshots in `qa/`, all with invented answers.
+  Not done: Lighthouse, a full keyboard walk (the describe form was filled with the keyboard only),
+  and any report with real answers. Next: step 10.

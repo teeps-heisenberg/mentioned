@@ -1,13 +1,16 @@
 import "server-only";
-import { isFinished, type ReportView } from "@/lib/report-view";
+import type { ReportView } from "@/lib/report-view";
 import type { Report } from "./report-store";
 
 /** The first try and three more, counting failed ones. */
 export const MAX_FREE_RUNS = 4;
 
+const DESCRIBE_INSTEAD = "Describe your business instead. A name and one sentence are enough.";
+
+/** Shown under a headline that already says what went wrong. */
 const PROBLEMS: Record<string, string> = {
-  site_unreachable: "We could not load that site. Describe your business instead.",
-  blocked_address: "That is not a public website address. Describe your business instead.",
+  site_unreachable: DESCRIBE_INSTEAD,
+  blocked_address: DESCRIBE_INSTEAD,
   provider_failed: "ChatGPT did not answer just now. Nothing was counted.",
 };
 const UNKNOWN_PROBLEM = "Something went wrong on our side. Nothing was counted.";
@@ -24,6 +27,7 @@ export function viewReport(report: Report, deviceHash: string | null): ReportVie
     publicId: report.publicId,
     subject: report.profile?.name ?? report.domain ?? report.givenName ?? "",
     domain: report.domain,
+    described: report.givenName !== null,
     status: report.status,
     problem: failed
       ? {
@@ -33,8 +37,7 @@ export function viewReport(report: Report, deviceHash: string | null): ReportVie
       : null,
     profile: report.profile,
     isSample: report.isSample,
-    canDescribe:
-      mayRestart && isFinished(report.status) && (failed || !report.profileCorrected),
+    canDescribe: mayRestart && (failed || (report.profile !== null && !report.profileCorrected)),
     canRetry: mayRestart && failed,
     startedAt: report.run.startedAt,
     finishedAt: report.run.finishedAt,

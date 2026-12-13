@@ -12,10 +12,11 @@ import {
 export function fakeProvider(
   name: ModelName,
   reply: (question: string, signal: AbortSignal) => Promise<Partial<Answer> & { text: string }>,
+  modelId = "fake",
 ): ModelProvider {
   return {
     name,
-    modelId: "fake",
+    modelId,
     async ask(question, { signal }) {
       return {
         sources: [],

@@ -3,13 +3,10 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { postJson } from "@/lib/api-client";
 import { parseWebsite } from "@/lib/url";
 
 const created = z.object({ publicId: z.string().min(1) });
-const failed = z.object({ error: z.object({ message: z.string().min(1) }) });
-
-const GENERIC_ERROR = "Something went wrong on our side. Please try again.";
-const OFFLINE_ERROR = "We could not reach the server. Check your connection and try again.";
 
 /**
  * The one thing to do on the landing page. What you type is marked with the highlighter as you
@@ -45,23 +42,9 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
 
     setError(null);
     setPending(true);
-    try {
-      const response = await fetch("/api/audits", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ url }),
-      });
-      const body: unknown = await response.json().catch(() => null);
-      if (!response.ok) {
-        const problem = failed.safeParse(body);
-        return fail(problem.success ? problem.data.error.message : GENERIC_ERROR);
-      }
-      const audit = created.safeParse(body);
-      if (!audit.success) return fail(GENERIC_ERROR);
-      router.push(`/r/${audit.data.publicId}`);
-    } catch {
-      fail(OFFLINE_ERROR);
-    }
+    const result = await postJson("/api/audits", { url }, created);
+    if (!result.ok) return fail(result.message);
+    router.push(`/r/${result.data.publicId}`);
   }
 
   const ink = onYou ? "border-on-you text-on-you" : "border-text";
@@ -119,7 +102,7 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
       <p
         id={`${id}-error`}
         role="alert"
-        className={`min-h-9 pt-2 text-small font-semibold ${onYou ? "" : "text-instead"}`}
+        className={`min-h-9 pt-2 pb-3 text-small font-semibold ${onYou ? "" : "text-instead"}`}
       >
         {error}
       </p>

@@ -1,0 +1,211 @@
+"use client";
+
+import { useId, useMemo, useState, type ReactNode } from "react";
+import { Instead, Unchecked, You, YouDrawn, type Draw } from "@/components/marks";
+import { excerpt, markUp, type Block, type Part } from "@/lib/answer-text";
+import { domainOf } from "@/lib/url";
+import { listNames, ordinal } from "@/lib/words";
+import { MODEL_LABEL, type AnswerView } from "@/lib/report-view";
+
+type You = { names: readonly string[]; domain: string | null };
+
+/** One question with what the assistant said and, in the margin, what that means for you. */
+export function Exchange({
+  question,
+  answer,
+  you,
+}: {
+  question: string;
+  answer: AnswerView;
+  you: You;
+}) {
+  // Marks are drawn only on an answer that landed while the reader was watching.
+  const [wasPending] = useState(answer.status === "pending");
+  return (
+    <article className="grid gap-x-12 gap-y-4 border-t border-line py-8 lg:grid-cols-12 lg:py-10">
+      <div className="min-w-0 lg:col-span-8">
+        <h3 className="font-semibold">{question}</h3>
+        {answer.status === "ok" && answer.text ? (
+          <Answer answer={answer} text={answer.text} you={you} drawn={wasPending} />
+        ) : answer.status === "pending" ? (
+          <Waiting />
+        ) : null}
+      </div>
+      <div className="lg:col-span-4 lg:pt-10">
+        <Verdict answer={answer} />
+      </div>
+    </article>
+  );
+}
+
+function Answer({
+  answer,
+  text,
+  you,
+  drawn,
+}: {
+  answer: AnswerView;
+  text: string;
+  you: You;
+  drawn: boolean;
+}) {
+  const id = useId();
+  const [open, setOpen] = useState(false);
+  const blocks = useMemo(
+    () => markUp(text, you, answer.competitors),
+    [text, you, answer.competitors],
+  );
+  const short = useMemo(() => excerpt(blocks), [blocks]);
+  const isCut = short.before || short.after;
+
+  return (
+    <>
+      <div id={id} className="mt-3 max-w-[38em] font-answer text-lead [overflow-wrap:anywhere]">
+        {isCut && !open && short.before ? <p className="text-quiet">…</p> : null}
+        <Blocks blocks={open ? blocks : short.blocks} drawn={drawn && !open} />
+      </div>
+      <div className="mt-3 flex flex-wrap gap-x-8">
+        {isCut ? (
+          <button
+            type="button"
+            className="link min-h-11 font-semibold"
+            aria-expanded={open}
+            aria-controls={id}
+            onClick={() => setOpen(!open)}
+          >
+            {open ? "Show less" : "Read the whole answer"}
+          </button>
+        ) : null}
+        {answer.sources.length > 0 ? <Sources sources={answer.sources} /> : null}
+      </div>
+    </>
+  );
+}
+
+function Blocks({ blocks, drawn }: { blocks: Block[]; drawn: boolean }) {
+  let marks = 0;
+  const nextDraw = (): Draw | undefined =>
+    drawn ? { on: "load", after: 200 + marks++ * 220, for: 380 } : undefined;
+
+  const groups: Block[][] = [];
+  for (const block of blocks) {
+    const last = groups.at(-1);
+    if (block.kind === "item" && last?.[0]?.kind === "item") last.push(block);
+    else groups.push([block]);
+  }
+
+  return groups.map((group, index) => {
+    const key = `${index}`;
+    const words = (block: Block) =>
+      block.parts.map((part, at) => <Words key={at} part={part} draw={part.mark && nextDraw()} />);
+    const [first] = group;
+    if (!first) return null;
+    if (first.kind === "item") {
+      return (
+        <ul key={key} className="my-3 list-disc pl-[1.1em] marker:text-quiet">
+          {group.map((block, at) => (
+            <li key={at} className="my-1 pl-1">
+              {words(block)}
+            </li>
+          ))}
+        </ul>
+      );
+    }
+    return (
+      <p key={key} className={`my-3 first:mt-0 ${first.kind === "heading" ? "font-semibold" : ""}`}>
+        {words(first)}
+      </p>
+    );
+  });
+}
+
+function Words({ part, draw }: { part: Part; draw?: Draw }) {
+  const { text, mark, href } = part;
+  let words: ReactNode = text;
+  if (mark === "you") words = draw ? <YouDrawn text={text} draw={draw} /> : <You>{text}</You>;
+  if (mark === "instead") words = <Instead draw={draw}>{text}</Instead>;
+  return href ? <OutsideLink href={href}>{words}</OutsideLink> : words;
+}
+
+function OutsideLink({ href, children }: { href: string; children: ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="link">
+      {children}
+    </a>
+  );
+}
+
+function Sources({ sources }: { sources: AnswerView["sources"] }) {
+  return (
+    <details className="group open:w-full">
+      <summary className="link flex min-h-11 w-fit cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
+        {sources.length === 1 ? "The page it used" : `The ${sources.length} pages it used`}
+      </summary>
+      <ul className="pb-2">
+        {sources.map(({ url, title }) => (
+          <li key={url} className="py-1.5 [overflow-wrap:anywhere]">
+            <OutsideLink href={url}>{title || domainOf(url)}</OutsideLink>
+            {title ? <span className="text-quiet"> on {domainOf(url)}</span> : null}
+          </li>
+        ))}
+      </ul>
+    </details>
+  );
+}
+
+/** Ruled lines where the answer will be written. Holds its place, so little moves when it lands. */
+function Waiting() {
+  return (
+    <div aria-hidden="true" className="waiting mt-3 max-w-[38em]">
+      <div />
+      <div />
+      <div />
+    </div>
+  );
+}
+
+function Verdict({ answer }: { answer: AnswerView }) {
+  const label = MODEL_LABEL[answer.model];
+  if (answer.status === "pending") {
+    return <p className="text-lead font-bold text-quiet">Asking {label}</p>;
+  }
+  if (answer.status === "error") {
+    return (
+      <>
+        <p className="text-lead font-bold">
+          <Unchecked>Could not check</Unchecked>
+        </p>
+        <p className="text-quiet">{label} did not answer this one. It is left out of your count.</p>
+      </>
+    );
+  }
+  const { mentioned, position, competitors } = answer;
+  if (!mentioned) {
+    return (
+      <>
+        <p className="text-lead font-bold">{label} did not mention you.</p>
+        <p className="text-quiet">
+          {competitors.length === 0
+            ? "It did not name any business."
+            : `It named ${listNames(competitors, 3)} instead.`}
+        </p>
+      </>
+    );
+  }
+  const before = competitors.slice(0, (position ?? 1) - 1);
+  const alone = competitors.length === 0;
+  return (
+    <>
+      <p className="text-lead font-bold">
+        {label} mentioned you{before.length === 0 ? (alone ? "." : " first.") : ` ${ordinal(position ?? 1)}.`}
+      </p>
+      <p className="text-quiet">
+        {alone
+          ? "It named nobody else."
+          : before.length > 0
+            ? `It named ${listNames(before, 3)} before you.`
+            : `It named ${listNames(competitors, 3)} after you.`}
+      </p>
+    </>
+  );
+}
