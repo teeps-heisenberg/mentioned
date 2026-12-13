@@ -234,3 +234,17 @@ before the step that uses it, as `CLAUDE.md` requires.
   allowing inline scripts; the cover is that model and website text is never rendered as HTML.
 - `Sun 13 Dec 2026, evening`: **Env checked per service on first use,** not all at start. A missing
   Stripe key should break checkout with a clear message, not the free audit or the build.
+- `Sun 13 Dec 2026, evening`: **Four instruments, each with one meaning.** The approved direction
+  had one hue plus a pen. Built: highlighter (you), red pen (named instead), grey pencil (could
+  not check), ink bar (locked). The red pen is the one addition. An ink underline looked like a
+  link, and the brief asks for three status colours. It is only ever a line or small text. Open to
+  Abdullah's correction.
+- `Sun 13 Dec 2026, evening`: **The landing page example uses invented businesses and says so.**
+  There is no real report yet, and real companies should not appear in made-up answers. Step 10
+  adds a real sample report.
+- `Sun 13 Dec 2026, evening`: **shadcn/ui is installed when a screen first needs it,** not in step 2.
+  The landing page needs a button, a text field and a table, which are native elements styled with
+  our tokens. Installing it now would add packages nothing uses.
+- `Sun 13 Dec 2026, evening`: **No theme switch.** Light and dark follow the device setting.
+- `Sun 13 Dec 2026, evening`: **Next.js does not write `AGENTS.md`.** Abdullah chose to leave it out,
+  so `agentRules` and `experimental.agentUpgrade` are off. Security updates are covered by `npm audit`.

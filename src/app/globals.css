@@ -1,26 +1,341 @@
 @import "tailwindcss";
 
+/*
+ * Design tokens. Meaning lives in DESIGN.md; the short version is four instruments:
+ * highlighter = you were mentioned, red pen = named instead of you,
+ * grey pencil = could not check, ink bar = locked.
+ */
+
+/* Primitives: the only place raw colour values appear. */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --ink-950: #17181c;
+  --ink-800: #33363d;
+  --grey-600: #62666e;
+  --grey-400: #a4a8b0;
+  --grey-200: #d8dade;
+  --grey-100: #f2f3f5;
+  --white: #ffffff;
+  --marker-yellow: #fbec1f;
+  --pen-red: #cf2a1b;
+  --pen-red-light: #ff8573;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+/* Semantic roles. Components use these, never the primitives. */
+:root {
+  color-scheme: light dark;
+
+  --paper: var(--white);
+  --paper-sunk: var(--grey-100);
+  --text: var(--ink-950);
+  --text-quiet: var(--grey-600);
+  --line: var(--grey-200);
+
+  --you: var(--marker-yellow);
+  --on-you: var(--ink-950);
+  --instead: var(--pen-red);
+  --unchecked: var(--grey-600);
+  --locked: var(--ink-950);
+
+  --action: var(--ink-950);
+  --action-hover: var(--ink-800);
+  --on-action: var(--white);
+
+  /* Hand-drawn strokes, stretched to the text they mark. */
+  --stroke-you: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 40' preserveAspectRatio='none'%3E%3Cpath d='M3 5C70 2 150 4 230 2S350 3 398 1L396 37C330 39 250 36 170 38S60 37 1 39Z' fill='%23fbec1f'/%3E%3Cpath d='M1 30C90 27 190 31 290 28S370 29 397 27L396 37C330 39 250 36 170 38S60 37 1 39Z' fill='%23eedb00' fill-opacity='.5'/%3E%3C/svg%3E");
+  --stroke-instead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7C40 3 90 4 130 5S180 6 198 3' fill='none' stroke='%23cf2a1b' stroke-width='2.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+  --stroke-unchecked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 6H198' fill='none' stroke='%2362666e' stroke-width='2' stroke-dasharray='5 5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+    --paper: var(--ink-950);
+    --paper-sunk: #212329;
+    --text: #f1f2f3;
+    --text-quiet: var(--grey-400);
+    --line: #3a3d45;
+
+    --instead: var(--pen-red-light);
+    --unchecked: var(--grey-400);
+    /* A black bar would vanish on an ink ground, so the bar takes the colour of the text. */
+    --locked: #f1f2f3;
+
+    --action: #f1f2f3;
+    --action-hover: var(--grey-200);
+    --on-action: var(--ink-950);
+
+    --stroke-instead: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 7C40 3 90 4 130 5S180 6 198 3' fill='none' stroke='%23ff8573' stroke-width='2.5' stroke-linecap='round' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
+    --stroke-unchecked: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M2 6H198' fill='none' stroke='%23a4a8b0' stroke-width='2' stroke-dasharray='5 5' vector-effect='non-scaling-stroke'/%3E%3C/svg%3E");
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@theme inline {
+  --color-*: initial;
+  --color-paper: var(--paper);
+  --color-paper-sunk: var(--paper-sunk);
+  --color-text: var(--text);
+  --color-quiet: var(--text-quiet);
+  --color-line: var(--line);
+  --color-you: var(--you);
+  --color-on-you: var(--on-you);
+  --color-instead: var(--instead);
+  --color-unchecked: var(--unchecked);
+  --color-locked: var(--locked);
+  --color-action: var(--action);
+  --color-on-action: var(--on-action);
+
+  --font-sans: var(--font-schibsted), ui-sans-serif, system-ui, sans-serif;
+  --font-answer: var(--font-literata), Georgia, serif;
+  --font-mono: var(--font-red-hat-mono), ui-monospace, monospace;
+
+  /* Six sizes. Nothing else. */
+  --text-*: initial;
+  --text-display: clamp(2.625rem, 6.6vw, 5.6rem);
+  --text-display--line-height: 1.04;
+  --text-display--letter-spacing: -0.035em;
+  --text-title: clamp(1.875rem, 3.6vw, 3.25rem);
+  --text-title--line-height: 1.12;
+  --text-title--letter-spacing: -0.025em;
+  --text-lead: clamp(1.3125rem, 2vw, 1.75rem);
+  --text-lead--line-height: 1.55;
+  --text-body: 1.0625rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.9375rem;
+  --text-small--line-height: 1.5;
+  --text-data: 0.8125rem;
+  --text-data--line-height: 1.6;
+
+  --ease-pen: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    min-height: 100dvh;
+    background: var(--paper);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    /* Tight letters at large sizes would otherwise run "in 1 of 2" together. */
+    word-spacing: 0.04em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  /* Selecting text is literally highlighting it. */
+  ::selection {
+    background: var(--you);
+    color: var(--on-you);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--text);
+    outline-offset: 3px;
+    border-radius: 2px;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+}
+
+@layer components {
+  .page {
+    width: 100%;
+    max-width: 82rem;
+    margin-inline: auto;
+    padding-inline: clamp(1.25rem, 5vw, 4rem);
+  }
+
+  /* Highlighter: this is you. Text on it is ink in both themes. */
+  .mark-you {
+    background: var(--stroke-you) no-repeat 0 50% / 100% 100%;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    color: var(--on-you);
+    padding: 0.02em 0.16em 0.06em;
+    margin-inline: -0.1em;
+  }
+
+  /* Red pen: named instead of you. Thicker and rougher than a link, which stays a thin line. */
+  .mark-instead {
+    background: var(--stroke-instead) no-repeat 0 100% / 100% 0.3em;
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding-bottom: 0.14em;
+    font-weight: 600;
+  }
+
+  /*
+   * The same highlighter, drawn. The stroke and its ink-coloured words are one layer wiped in
+   * over the plain words, so the text is readable at every frame in both themes. Short phrases
+   * only: the layer covers a single line.
+   */
+  .mark-you-drawn {
+    position: relative;
+    display: inline-block;
+    padding: 0.02em 0.16em 0.06em;
+    margin-inline: -0.1em;
+    background: none;
+    color: inherit;
+    white-space: nowrap;
+  }
+
+  .mark-you-drawn::after {
+    content: attr(data-text) / "";
+    position: absolute;
+    inset: 0;
+    padding: inherit;
+    background: var(--stroke-you) no-repeat 0 50% / 100% 100%;
+    color: var(--on-you);
+  }
+
+  /* At headline size the stroke is shorter than the line, so it clears the words above it. */
+  .mark-you-display::after {
+    background-position: 0 100%;
+    background-size: 100% 97%;
+  }
+
+  /* A whole region in highlighter. Everything on it is ink, in both themes. */
+  .field-you {
+    --text: var(--on-you);
+    --action: var(--ink-950);
+    --action-hover: var(--ink-800);
+    --on-action: var(--white);
+    background: var(--you);
+    color: var(--on-you);
+  }
+
+  .field-you ::selection {
+    background: var(--ink-950);
+    color: var(--you);
+  }
+
+  .mark-unchecked {
+    background: var(--stroke-unchecked) no-repeat 0 100% / 100% 0.3em;
+    padding-bottom: 0.14em;
+    color: var(--unchecked);
+  }
+
+  /* Ink bar: locked. Never placed over real content, only over nothing. */
+  .bar-locked {
+    display: inline-block;
+    height: 1.05em;
+    vertical-align: -0.18em;
+    background: var(--locked);
+    border-radius: 1px;
+  }
+
+  .link {
+    text-decoration-line: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.22em;
+    transition: text-decoration-thickness 150ms var(--ease-pen);
+  }
+
+  .link:hover {
+    text-decoration-thickness: 2px;
+  }
+
+  /* The button is an ink bar with words on it. Hover passes the marker over it once more. */
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 3.5rem;
+    padding: 0.75rem 1.75rem;
+    border-radius: 2px;
+    background: linear-gradient(var(--action-hover), var(--action-hover)) no-repeat 0 0 / 0% 100%
+      var(--action);
+    color: var(--on-action);
+    font-weight: 700;
+    white-space: nowrap;
+    transition: background-size 260ms var(--ease-pen);
+  }
+
+  .button:hover:not(:disabled),
+  .button[aria-busy="true"] {
+    background-size: 100% 100%;
+  }
+
+  .button:active:not(:disabled) {
+    background-color: var(--action-hover);
+  }
+
+  .button:disabled {
+    cursor: progress;
+  }
+
+  /*
+   * Motion: marks are drawn, words never move. Every mark is complete without animation, so a
+   * browser that skips these rules shows the finished page.
+   */
+  @media (prefers-reduced-motion: no-preference) {
+    .draw-on-load {
+      animation: underline var(--draw-for, 420ms) var(--ease-pen) var(--draw-after, 0ms) backwards;
+    }
+
+    .mark-you-drawn.draw-on-load {
+      animation: none;
+    }
+
+    .mark-you-drawn.draw-on-load::after {
+      animation: wipe var(--draw-for, 420ms) var(--ease-pen) var(--draw-after, 0ms) backwards;
+    }
+
+    @supports (animation-timeline: view()) {
+      .reading {
+        view-timeline: --reading block;
+      }
+
+      .draw-on-read,
+      .mark-you-drawn.draw-on-read::after {
+        animation: underline linear both;
+        animation-timeline: --reading;
+        animation-range: entry var(--draw-from, 60%) cover var(--draw-to, 45%);
+      }
+
+      .mark-you-drawn.draw-on-read {
+        animation: none;
+      }
+
+      .mark-you-drawn.draw-on-read::after {
+        animation-name: wipe;
+      }
+    }
+  }
+}
+
+@keyframes underline {
+  from {
+    background-size: 0% 0.3em;
+  }
+}
+
+@keyframes wipe {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
 }

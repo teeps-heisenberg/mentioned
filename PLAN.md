@@ -376,9 +376,10 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       error type and route wrapper, the logger, security headers, `error.tsx`, `global-error.tsx`,
       `not-found.tsx`, and a GitHub Actions workflow (typecheck, lint, test, build) that starts
       running once the repo is pushed. No GitHub remote and no Vercel project yet.
-- [ ] 2. Design direction and system, through the design skills (see "Design process"):
+- [x] 2. Design direction and system, through the design skills (see "Design process"):
       `PRODUCT.md`, the direction round with Abdullah, `DESIGN.md`, then tokens as CSS variables
-      (light and dark, three status colours), fonts through `next/font`, `npx shadcn@latest init`,
+      (light and dark, three status colours), fonts through `next/font`, `npx shadcn@latest init`
+      (moved to the first step that needs a shadcn component),
       and the landing page built to full "Persuade" ambition with its entrance motion.
 - [ ] 3. Supabase: first migration with every table, RLS and the two SQL functions; server-only
       admin client; a test that the publishable key reads zero rows from every table.
@@ -730,3 +731,8 @@ and Google AI Overviews. Running each question several times to average (the met
   4.6.7, Vitest 5.1.2. Typecheck, lint and build pass, 12 tests pass, `npm audit` finds 0.
   Security headers seen on the production build. Env is checked per service on first use, so a
   build needs no keys. Next: step 2.
+- `Sun 13 Dec 2026, evening`: **step 2 done.** `DESIGN.md`, tokens, fonts, the landing page and the
+  message pages. Looked at in the browser at 375, 768 and 1440 px, light and dark; the dark check
+  caught a headline that was invisible until its highlight was drawn, now fixed. Lowest text
+  contrast measured: 5.2 to 1. The form posts to `/api/audits`, which arrives in step 8; until then
+  it shows the error message. Next: step 3.
