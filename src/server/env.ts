@@ -32,3 +32,10 @@ function lazyEnv<T extends z.ZodObject>(schema: T): () => z.infer<T> {
  * not touch a service must not need its keys. Groups are added by the step that needs them.
  */
 export const siteEnv = lazyEnv(z.object({ NEXT_PUBLIC_SITE_URL: z.url() }));
+
+export const supabaseEnv = lazyEnv(
+  z.object({
+    NEXT_PUBLIC_SUPABASE_URL: z.url(),
+    SUPABASE_SECRET_KEY: z.string().min(1),
+  }),
+);

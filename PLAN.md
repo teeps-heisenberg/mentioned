@@ -381,8 +381,10 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       (light and dark, three status colours), fonts through `next/font`, `npx shadcn@latest init`
       (moved to the first step that needs a shadcn component),
       and the landing page built to full "Persuade" ambition with its entrance motion.
-- [ ] 3. Supabase: first migration with every table, RLS and the two SQL functions; server-only
-      admin client; a test that the publishable key reads zero rows from every table.
+- [x] 3. Supabase: first migration with every table, RLS and the two SQL functions; server-only
+      admin client; a test that the publishable key reads zero rows from every table. (Proven on a
+      local Postgres. Still to do on the hosted project: Abdullah applies the migration and runs
+      `npm run check:database`.)
 - [ ] 4. Pure logic, test first: `url`, `brand`, `mention`, `score`, `entitlement-rules`, `cost`,
       `teasers`.
 - [ ] 5. `ModelProvider` interface, the fake provider, and the OpenAI provider with web search
@@ -736,3 +738,8 @@ and Google AI Overviews. Running each question several times to average (the met
   caught a headline that was invisible until its highlight was drawn, now fixed. Lowest text
   contrast measured: 5.2 to 1. The form posts to `/api/audits`, which arrives in step 8; until then
   it shows the error message. Next: step 3.
+- `Sun 13 Dec 2026, evening`: **step 3 done locally.** One migration: 9 tables, row level security,
+  grants and 3 functions. 31 tests run the real SQL on PGlite (Postgres inside the test process):
+  the publishable key is refused everywhere, user B cannot see user A, a replayed Stripe event is
+  ignored. **Waiting on Abdullah:** apply the migration to his Supabase project, then run
+  `npm run check:database`. Next: step 4.

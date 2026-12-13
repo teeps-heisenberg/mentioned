@@ -248,3 +248,13 @@ before the step that uses it, as `CLAUDE.md` requires.
 - `Sun 13 Dec 2026, evening`: **No theme switch.** Light and dark follow the device setting.
 - `Sun 13 Dec 2026, evening`: **Next.js does not write `AGENTS.md`.** Abdullah chose to leave it out,
   so `agentRules` and `experimental.agentUpgrade` are off. Security updates are covered by `npm audit`.
+- `Sun 13 Dec 2026, evening`: **The migration is tested on PGlite,** a real Postgres that runs inside
+  the test process. It proves the access rules on every test run and in CI with no hosted project
+  and no keys. What it cannot prove is how the hosted project is set up, so `check:database` repeats
+  the key checks there.
+- `Sun 13 Dec 2026, evening`: **The migration states every grant itself.** Supabase is moving from
+  automatic to opt-in grants and projects differ, so relying on the default is unsafe either way.
+- `Sun 13 Dec 2026, evening`: **The publishable key is refused, not shown zero rows.** With no grants
+  it gets "permission denied", which is stricter than the plan's "reads zero rows".
+- `Sun 13 Dec 2026, evening`: **An audit with a purchase cannot be deleted.** The plan said cascade
+  everywhere; a payment record should outlive a careless delete.

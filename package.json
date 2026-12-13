@@ -11,9 +11,11 @@
     "start": "next start",
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
-    "test": "vitest run"
+    "test": "vitest run",
+    "check:database": "node --env-file-if-exists=.env.local scripts/check-database.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.120.0",
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -21,6 +23,7 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
+    "@electric-sql/pglite": "0.6.3",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/node": "^22",
     "@types/react": "^19",
