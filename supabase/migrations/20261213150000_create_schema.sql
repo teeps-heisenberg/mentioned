@@ -13,8 +13,6 @@ create table public.audits (
   -- Keyed hashes, never the raw cookie or address.
   device_hash text not null,
   ip_hash text not null,
-  -- Set when someone pays: the hash of the private link that reopens the paid report.
-  access_key_hash text,
   owner_id uuid references auth.users (id) on delete set null,
   domain text not null,
   url text,

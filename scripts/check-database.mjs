@@ -2,6 +2,7 @@
 // key can neither read nor write any of them. Prints table names and results, never a key.
 //
 // Abdullah runs this himself after applying the migrations: npm run check:database
+// It reads the three variables in NAMES from the shell and opens no env file.
 import { createClient } from "@supabase/supabase-js";
 
 const TABLES = [

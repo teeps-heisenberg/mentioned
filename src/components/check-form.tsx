@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useId, useRef, useState, type FormEvent } from "react";
 import { z } from "zod";
+import { parseWebsite } from "@/lib/url";
 
 const created = z.object({ publicId: z.string().min(1) });
 const failed = z.object({ error: z.object({ message: z.string().min(1) }) });
@@ -19,7 +20,7 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
   const id = useId();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
-  const [website, setWebsite] = useState("");
+  const [typed, setTyped] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
 
@@ -31,10 +32,15 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
 
   async function submit(event: FormEvent) {
     event.preventDefault();
-    const url = website.trim();
+    const url = typed.trim();
     if (!url) return fail("Type your website address first.");
-    if (!url.includes(".") || /\s/.test(url)) {
-      return fail("That does not look like a website address. Try something like example.com.");
+    const website = parseWebsite(url);
+    if (!website.ok) {
+      return fail(
+        website.reason === "blocked"
+          ? "That is not a public website address."
+          : "That does not look like a website address. Try something like example.com.",
+      );
     }
 
     setError(null);
@@ -71,8 +77,8 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
           className={`relative min-w-0 flex-1 overflow-hidden border-b-[3px] text-title font-semibold sm:border-b-0 ${ink}`}
         >
           <span aria-hidden="true" className="block whitespace-pre py-3 text-transparent">
-            {website ? (
-              <span className={onYou ? "" : "mark-you text-transparent"}>{website}</span>
+            {typed ? (
+              <span className={onYou ? "" : "mark-you text-transparent"}>{typed}</span>
             ) : (
               " "
             )}
@@ -89,15 +95,15 @@ export function CheckForm({ onYou = false }: { onYou?: boolean }) {
             spellCheck={false}
             maxLength={2000}
             placeholder="example.com"
-            value={website}
+            value={typed}
             onChange={(event) => {
-              setWebsite(event.target.value);
+              setTyped(event.target.value);
               if (error) setError(null);
             }}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? `${id}-error` : undefined}
             className={`absolute inset-0 w-full bg-transparent px-[0.06em] tracking-[inherit] caret-instead outline-none ${
-              website ? "text-on-you" : ""
+              typed ? "text-on-you" : ""
             } ${quiet}`}
           />
         </div>

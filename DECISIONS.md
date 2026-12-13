@@ -258,3 +258,12 @@ before the step that uses it, as `CLAUDE.md` requires.
   it gets "permission denied", which is stricter than the plan's "reads zero rows".
 - `Sun 13 Dec 2026, evening`: **An audit with a purchase cannot be deleted.** The plan said cascade
   everywhere; a payment record should outlive a careless delete.
+- `Sun 13 Dec 2026, evening`: **The private link key is worked out from the purchase,** not stored on
+  the report as planned. Two people can each buy the same report, so a key per report would either
+  be shared or overwritten. A keyed hash of the purchase id needs no column and can be shown again.
+- `Sun 13 Dec 2026, evening`: **"You are listed on 2 of them" was cut from the teaser facts.** We never
+  open the pages ChatGPT used, so we cannot know. The fact is now how many of those pages are yours.
+- `Sun 13 Dec 2026, evening`: **What counts as a mention.** A name in the path of someone else's link
+  does not count. One capitalised word must keep its capital, so "a linear process" is not the
+  product Linear. The cost: a brand an assistant writes in lower case is missed unless the brand
+  writes itself that way. A business a model lists but the answer does not contain is dropped.

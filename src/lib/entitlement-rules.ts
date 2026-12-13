@@ -1,0 +1,36 @@
+export type Product = "report" | "tracker";
+
+export type PurchaseFact = {
+  id: string;
+  product: Product;
+  status: "paid" | "active" | "past_due" | "canceled";
+  deviceHash: string | null;
+};
+
+export type Viewer = {
+  /** Hash of the cookie on this device, or null when there is none. */
+  deviceHash: string | null;
+  /** The purchase whose private link was used, already verified, or null. */
+  linkPurchaseId: string | null;
+};
+
+export type Entitlement = {
+  /** All 20 questions on three assistants, and the fix list. */
+  report: boolean;
+  /** The trend, weekly checks and "Check again now". */
+  tracker: boolean;
+};
+
+/**
+ * What this viewer may see of one report, given every purchase made for it. Paying opens the
+ * report for the buyer, not for everyone who has the link.
+ */
+export function entitlementFor(purchases: readonly PurchaseFact[], viewer: Viewer): Entitlement {
+  const own = purchases.filter(
+    ({ id, deviceHash }) =>
+      (deviceHash !== null && deviceHash === viewer.deviceHash) || id === viewer.linkPurchaseId,
+  );
+  const tracker = own.some(({ product, status }) => product === "tracker" && status === "active");
+  const report = own.some(({ product, status }) => product === "report" && status === "paid");
+  return { report: report || tracker, tracker };
+}

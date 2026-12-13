@@ -12,7 +12,7 @@
     "typecheck": "next typegen && tsc --noEmit",
     "lint": "eslint --max-warnings 0",
     "test": "vitest run",
-    "check:database": "node --env-file-if-exists=.env.local scripts/check-database.mjs"
+    "check:database": "node scripts/check-database.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.120.0",

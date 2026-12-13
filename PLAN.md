@@ -210,7 +210,7 @@ All reads and writes go through server routes with the Supabase secret key. The 
 queries Supabase directly in the core product.
 
 - `audits`: `id uuid pk`, `public_id text unique` (random, 16 chars, used in URLs),
-  `device_hash text`, `access_key_hash text`, `owner_id uuid null` (auth.users), `domain text`,
+  `device_hash text`, `owner_id uuid null` (auth.users), `domain text`,
   `url text null`, `profile jsonb` (name, variants, what, who, category, location),
   `profile_source text` (site | described), `status text` (reading | questions | running | done |
   failed), `is_sample bool`, `ip_hash text`, `next_run_at timestamptz null`, `created_at`.
@@ -266,7 +266,7 @@ Who may see what (enforced in `entitlements.ts`, on every request that returns r
    button copies the link.
 5. Directly under the score, the paywall block: Claude and Gemini columns, 15 more questions and
    the fix list, redacted with marker bars, each labelled, with real teaser facts from the free run (for example
-   "ChatGPT used 7 sources. You are listed on 2 of them."). One button: "See all 3 models and how
+   "ChatGPT read 7 pages to answer. None of them was yours."). One button: "See all 3 models and how
    to fix this, $19".
 
 Time target for steps 1 to 4 on a normal site: under 60 seconds. Measured in QA.
@@ -385,7 +385,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       admin client; a test that the publishable key reads zero rows from every table. (Proven on a
       local Postgres. Still to do on the hosted project: Abdullah applies the migration and runs
       `npm run check:database`.)
-- [ ] 4. Pure logic, test first: `url`, `brand`, `mention`, `score`, `entitlement-rules`, `cost`,
+- [x] 4. Pure logic, test first: `url`, `brand`, `mention`, `score`, `entitlement-rules`, `cost`,
       `teasers`.
 - [ ] 5. `ModelProvider` interface, the fake provider, and the OpenAI provider with web search
       and sources. Prove it with one real call and record tokens, searches and cost.
@@ -532,21 +532,21 @@ Logic gets a test first. Files and cases:
       its code and status; an unknown error gives 500 `internal` with a request id and no detail.
 - [x] `src/server/env.test.ts`: a missing name fails with that name and no value.
 
-- [ ] `src/lib/url.test.ts`: adds https, strips paths and `www`, rejects non-http schemes, rejects
+- [x] `src/lib/url.test.ts`: adds https, strips paths and `www`, rejects non-http schemes, rejects
       `localhost`, `127.0.0.1`, `10.x`, `172.16.x`, `192.168.x`, `169.254.169.254`, IPv6 loopback
       and an IP given as a decimal number.
-- [ ] `src/lib/brand.test.ts`: variants from name and domain ("Acme Tools Ltd", "acmetools.com"
+- [x] `src/lib/brand.test.ts`: variants from name and domain ("Acme Tools Ltd", "acmetools.com"
       gives "Acme Tools", "AcmeTools", "acmetools.com").
-- [ ] `src/lib/mention.test.ts`: case and punctuation, possessive, a variant inside a longer word
+- [x] `src/lib/mention.test.ts`: case and punctuation, possessive, a variant inside a longer word
       does not match ("Arc" in "search"), a domain link counts, position is the rank among the
       businesses named, not the character offset.
-- [ ] `src/lib/score.test.ts`: errors are left out of the denominator; zero answered gives "could
+- [x] `src/lib/score.test.ts`: errors are left out of the denominator; zero answered gives "could
       not check", not 0 percent; competitor share sums correctly; ties are stable.
-- [ ] `src/lib/entitlement-rules.test.ts`: stranger sees free only; buyer device sees paid;
+- [x] `src/lib/entitlement-rules.test.ts`: stranger sees free only; buyer device sees paid;
       private key sees paid; a different device with no key does not; canceled tracker loses
       tracker features but a separate report purchase still unlocks the report.
-- [ ] `src/lib/cost.test.ts`: tokens and searches to dollars from the price table.
-- [ ] `src/lib/teasers.test.ts`: facts come only from stored free-run data.
+- [x] `src/lib/cost.test.ts`: tokens and searches to dollars from the price table.
+- [x] `src/lib/teasers.test.ts`: facts come only from stored free-run data.
 - [ ] `src/server/audit-runner.test.ts` (fake provider): one failing model does not fail the
       audit; retry once on 429; timeout is stored as an error; an already answered pair is not
       called again.
@@ -743,3 +743,5 @@ and Google AI Overviews. Running each question several times to average (the met
   the publishable key is refused everywhere, user B cannot see user A, a replayed Stripe event is
   ignored. **Waiting on Abdullah:** apply the migration to his Supabase project, then run
   `npm run check:database`. Next: step 4.
+- `Sun 13 Dec 2026, evening`: **step 4 done.** The seven logic modules, tests written first and seen
+  to fail. 178 tests pass in total. Next: step 5.
