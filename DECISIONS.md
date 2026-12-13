@@ -267,3 +267,11 @@ before the step that uses it, as `CLAUDE.md` requires.
   does not count. One capitalised word must keep its capital, so "a linear process" is not the
   product Linear. The cost: a brand an assistant writes in lower case is missed unless the brand
   writes itself that way. A business a model lists but the answer does not contain is dropped.
+- `Sun 13 Dec 2026, evening`: **ChatGPT is sent the question and nothing else.** No system prompt and
+  no mention of the business, because any hint would change what a buyer would be told. Web search
+  is on, at most 3 tool calls, and OpenAI is asked not to store the exchange.
+- `Sun 13 Dec 2026, evening`: **An answer that was cut off counts as "could not check".** A name missing
+  from half an answer proves nothing.
+- `Sun 13 Dec 2026, evening`: **The SDK's own retries are off.** We retry once ourselves, so the limit,
+  the logging and the cost are the same for all three providers. "No credit left" also arrives as a
+  429 and is not retried.

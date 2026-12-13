@@ -138,7 +138,8 @@ no commits, no remote, no `.gitignore`.
 | Vercel plan in use (Hobby or Pro). Vercel's terms limit Hobby to personal or non-commercial use; whether a test-mode demo counts is not stated | step 1 | Abdullah decides; plan assumes Hobby limits (300 s, daily cron) |
 | Node version Vercel builds with (need 22 for `@google/genai`) | step 1 | set `engines.node` to `22.x`, check the build log |
 | Resolved in step 1: `create-next-app` 16.5.1 has only an opt-in `--cache-components` flag, yet the default scaffold still switched it on. Removed from `next.config.ts` by hand | step 1 | done |
-| How to cap OpenAI web search calls per response | step 5 | OpenAI web search guide; otherwise measure and record |
+| Resolved: `max_tool_calls` caps built-in tool calls per response, web search included | step 5 | OpenAI web search guide, `openai` 7.74.0 types |
+| Whether OpenAI bills `open_page` and `find_in_page` as searches. The docs price only "search actions", so only those are counted | step 8 | compare one real run with the usage page |
 | Real cost per audit (the figures below are estimates from list prices) | step 8, 12 | recorded per answer in the database, shown in README |
 | `subscription_data.metadata` on Checkout Session create | step 15 | Stripe API reference |
 | `stripe.webhooks.generateTestHeaderString` exists in stripe 23 (for the webhook test) | step 11 | installed package types |
@@ -387,8 +388,9 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       `npm run check:database`.)
 - [x] 4. Pure logic, test first: `url`, `brand`, `mention`, `score`, `entitlement-rules`, `cost`,
       `teasers`.
-- [ ] 5. `ModelProvider` interface, the fake provider, and the OpenAI provider with web search
-      and sources. Prove it with one real call and record tokens, searches and cost.
+- [x] 5. `ModelProvider` interface, the fake provider, and the OpenAI provider with web search
+      and sources. Prove it with one real call and record tokens, searches and cost. (Built and
+      tested with the network stubbed. The real call waits for `OPENAI_API_KEY`.)
 - [ ] 6. Site reader with the SSRF guard and the "describe your business" fallback.
 - [ ] 7. Question generator (5 free questions).
 - [ ] 8. `POST /api/audits`, device cookie, rate limit, same-day reuse, budget cap; the stream
@@ -745,3 +747,5 @@ and Google AI Overviews. Running each question several times to average (the met
   `npm run check:database`. Next: step 4.
 - `Sun 13 Dec 2026, evening`: **step 4 done.** The seven logic modules, tests written first and seen
   to fail. 178 tests pass in total. Next: step 5.
+- `Sun 13 Dec 2026, evening`: **step 5 built, real call pending.** `openai` 7.74.0 with the network
+  stubbed in 16 tests. No call has been made to OpenAI yet: that needs `OPENAI_API_KEY`. Next: step 6.

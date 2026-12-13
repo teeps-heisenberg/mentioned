@@ -39,3 +39,5 @@ export const supabaseEnv = lazyEnv(
     SUPABASE_SECRET_KEY: z.string().min(1),
   }),
 );
+
+export const openaiEnv = lazyEnv(z.object({ OPENAI_API_KEY: z.string().min(1) }));
