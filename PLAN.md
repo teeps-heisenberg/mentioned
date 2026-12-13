@@ -307,8 +307,8 @@ Products, created by Abdullah in the Stripe test dashboard: "Full report" $19 on
   try again and links the sample report.
 - Daily budget: when today's stored `cost_usd` total passes `DAILY_BUDGET_USD`, new free audits
   get a friendly "back tomorrow" message. Paid runs are not blocked.
-- Estimated cost from list prices (to be replaced by measured numbers): free audit about $0.06,
-  full report about $0.80, tracker about $3.40 a month. Against $19 and $29.
+- Cost: not measured yet. What the limits in the code allow is worked out in `docs/ARCHITECTURE.md`
+  (web searches alone: $0.05 to $0.15 for a free report, $0.35 to $1.05 more for a full one).
 - IPs and device tokens are stored only as HMAC hashes.
 
 ### Weekly tracking
@@ -414,7 +414,8 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       in place after payment. Private link.
 - [x] 13. Fix list and the three-model competitor leaderboard. (The proof of Milestone B moved to
       11b, because it needs the keys.)
-- [ ] 14. `docs/ARCHITECTURE.md` with a diagram, README first pass, measured cost per audit.
+- [x] 14a. `docs/ARCHITECTURE.md` with a diagram, README first pass.
+- [ ] 14b. Measured cost per report. The query is in `docs/ARCHITECTURE.md`. Waits for real reports.
 
 **Milestone C: the tracker**
 
@@ -810,3 +811,9 @@ and Google AI Overviews. Running each question several times to average (the met
   382 tests pass. The wording of real advice has not been judged, because no real model has written
   any. New migration: `20261213230000_fix_lists.sql`. **Waiting on Abdullah:** the env values, then
   11b and the first real run. Next to build: step 14.
+- `Sun 13 Dec 2026, night`: step 14a done. The architecture page describes what the code does today,
+  with known limits and what is not built. Checked by following the README in a fresh copy of the
+  repo: install, demo, the sample addresses, the daily limit, type check, lint, 382 tests and the
+  build all work with no keys. The diagram was drawn in a browser and the cost query was run on a
+  local Postgres. Not followed: the "Run it for real" part, because it needs the keys. Measured cost
+  is now 14b. **Waiting on Abdullah:** the env values. Next to build: step 15, the tracker.

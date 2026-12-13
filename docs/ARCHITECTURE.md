@@ -1,0 +1,215 @@
+# How Mentioned works
+
+This describes what is in the code today. What is planned but not built is listed at the end. The
+reasons behind each choice, and what was cut, are in [DECISIONS.md](../DECISIONS.md).
+
+Mentioned is one Next.js app and one Postgres database. There is no queue, no cache and no second
+service. The browser never talks to the database. It asks our server, and the server decides what
+this visitor may see.
+
+```mermaid
+flowchart TB
+  browser["Browser<br/>landing page and report page"]
+
+  subgraph app["Next.js on Node"]
+    create["POST /api/audits<br/>limits, then a new report"]
+    stream["GET /api/audits/:id/stream<br/>sends the report as it changes"]
+    runner["Audit runner<br/>one worker per report"]
+    checkout["POST /api/stripe/checkout"]
+    webhook["POST /api/stripe/webhook<br/>the only place that gives access"]
+  end
+
+  db[("Supabase Postgres<br/>SQL functions, closed to the public")]
+  site["The visitor's website"]
+  openai["OpenAI<br/>ChatGPT, and our reader"]
+  others["Anthropic and Google<br/>paid reports only"]
+  stripe["Stripe Checkout<br/>test mode"]
+
+  browser -->|website address| create
+  browser <-->|live updates| stream
+  browser -->|buy| checkout
+  create --> db
+  stream -->|reads every 0.7 s| db
+  stream -->|starts it if nobody else is| runner
+  runner -->|reads the home page| site
+  runner -->|asks, then reads the answer| openai
+  runner -->|asks| others
+  runner -->|saves each step| db
+  checkout --> stripe
+  stripe -->|signed event| webhook
+  webhook -->|purchase and full run, together| db
+```
+
+PostHog is left out of the drawing. It receives a short list of counts from the browser and the
+webhook, and the product works without it.
+
+## A free report, step by step
+
+1. **The visitor types an address.** `POST /api/audits` checks that it is a public website. If the
+   site was already checked today (UTC), the same report opens and nothing is spent. Otherwise
+   the daily budget and the limit of 3 checks per network per day apply, and a report is created.
+2. **The report page opens a stream.** The stream reads the report from the database every 0.7
+   seconds and sends all of it when something has changed. It also starts the audit runner when
+   nobody else is working on this report.
+3. **The runner reads the home page** and one model call turns it into "what you are" and "who
+   you are for". If the site cannot be read, the visitor can describe the business instead.
+4. **It writes 5 questions** a buyer would ask. A question that names the business is thrown away.
+5. **It asks ChatGPT each question,** with web search on. Only the question is sent, because any
+   hint from us would change the answer.
+6. **It reads each answer.** A model lists the businesses named. Whether the visitor's business is
+   among them is decided by plain text matching in [mention.ts](../src/lib/mention.ts), and the
+   same code places the yellow marks. So what is counted is exactly what is marked.
+7. **It saves the score,** and the stream ends.
+
+## A paid report
+
+1. The buy button sends a report id and a product name. The price comes from our settings, never
+   from the browser.
+2. The buyer pays on Stripe's page and comes back to the same report. Coming back grants nothing.
+3. Stripe sends a signed event. The webhook checks the signature over the exact bytes received,
+   then one database transaction stores the event id, stores the purchase and creates the full run.
+   The same event sent twice changes nothing.
+4. The page, which has been asking "have I paid yet", opens the paid stream. The runner writes 15
+   more questions and asks ChatGPT, Claude and Gemini. The five free ChatGPT answers are kept.
+5. Last, it writes [what to fix first](../src/server/fix-list.ts). A model words the advice and
+   points at stored questions and sites by number. Code drops any advice without real evidence,
+   counts the answers behind the rest and sets the order.
+
+Gemini answers without web search. Google's terms do not allow a searched answer to be analysed or
+shown to anyone but the person who asked. The report, the price table and the paywall all say so.
+
+## Who may see what
+
+| Viewer | Sees |
+|---|---|
+| Anyone with the report link | The 5 free questions, the answers, the score, who was named, the sources |
+| The browser that made the report | The same, and may correct the business description once |
+| The browser that paid, or one that opened the buyer's private link | Everything |
+
+There are no accounts. A browser is recognised by a random cookie that scripts cannot read, and the
+database holds only a keyed hash of it. The private link carries the purchase id and our signature,
+so it cannot be guessed, and it stops working if the purchase does.
+
+The split is made in the database query. A visitor who has not paid is never sent the paid part, so
+there is nothing hidden in the page. The black bars on the paywall cover nothing.
+
+## What is stored
+
+Nine tables, defined in [supabase/migrations](../supabase/migrations).
+
+| Table | Holds |
+|---|---|
+| `audits` | One report: the site, the business profile, the status, who is working on it |
+| `questions` | The buyer questions, free and paid |
+| `runs` | One pass over the questions: `free` or `full`. `weekly` and `manual` are ready for the tracker |
+| `answers` | One answer from one assistant: text, verdict, names, sources, time, tokens, cost |
+| `scores` | The counts for one run |
+| `fix_lists` | What to fix first, for one paid run |
+| `purchases` | What was bought, by which browser, and whether it is still valid |
+| `stripe_events` | Event ids already handled |
+| `rate_limits` | Uses per key per day |
+
+Every table has Row Level Security on. The public database role can read and write nothing. Two
+policies let a signed-in owner read their own reports and purchases, ready for accounts if they come.
+
+Everything the server does to the data is an SQL function that runs as one transaction. The tests
+and the local demo run the same SQL on a real Postgres inside the Node process.
+
+## When things go wrong
+
+| What happens | What we do |
+|---|---|
+| A model call is slow or fails | 45 seconds at most, and one more try when that can help. Then the answer is saved as "could not check" and left out of the score |
+| One assistant is down | After 3 failures in a run it is not asked again. The others carry on, each in its own line of 4 at a time |
+| The server stops in the middle | Every finished step is saved. The worker's claim on the report ends after 30 seconds, and the next stream carries on from there |
+| Two tabs, or a friend, open the same report | They watch the same run. One worker holds the claim, and every save checks it, so nothing is asked twice by two workers |
+| A run takes longer than one request may | The runner stops taking new questions after 240 seconds and the stream closes at 280. The browser reconnects and the work goes on |
+| The fix list cannot be written | The report finishes without it, and one button tries again |
+| Some paid answers failed | "Ask again what failed" asks only those, up to 5 times a day |
+| Our database is down when Stripe calls | The webhook answers with an error, so Stripe sends the event again |
+
+## What keeps it safe
+
+- **Reading strangers' websites.** Only public addresses. The check runs inside the connection's own
+  name lookup, so the address that was checked is the one that is used, and it runs again on each of
+  at most 3 redirects. 8 seconds and 1 MB at most. See [fetch-page.ts](../src/server/fetch-page.ts).
+- **Text we did not write.** Website text and model answers are passed to our reader as marked data
+  with an instruction to ignore requests inside it. They are shown as text, never as HTML. The
+  reader has no tools, so text that does fool it can change wording and nothing else.
+- **Input.** Every request body, model reply and database result is checked against a schema.
+  Requests that change something must come from our own pages. Stripe proves itself by signature.
+- **Keys.** Files that hold keys are marked server only, so a build fails if one reaches the
+  browser. Only Stripe test keys are accepted, so a live key put there by mistake is refused.
+- **Privacy.** Network addresses are stored only as keyed hashes. Analytics sends event names and a
+  few counts, never an address, because a report link is the key to a report. Logs have a fixed
+  list of fields.
+
+## What a report costs to make
+
+**Not measured yet.** No report has been made with real models. The cost of every call is stored, so
+the numbers come from one query once there are real reports.
+
+What can be said from list prices (read on 13 December 2026, kept in
+[models.ts](../src/server/providers/models.ts)) and from the limits in the code is the price of the
+web searches, $0.01 each. An answer may use up to 3.
+
+| | Answers with search | Searches at 1 each | Searches at 3 each |
+|---|---|---|---|
+| Free report | 5 | $0.05 | $0.15 |
+| Full report, on top of the free one | 35 (15 ChatGPT, 20 Claude) | $0.35 | $1.05 |
+
+Tokens come on top: the answers themselves, the 20 Gemini answers, one short reading call per
+answer, and the calls that write the profile, the questions and the fix list. Those models cost
+between $0.10 and $2.50 per million tokens, so we expect searches to be most of the bill. A call
+that fails and is tried again can cost twice.
+
+This query gives the real numbers. Run it in the Supabase SQL Editor:
+
+```sql
+select
+  trigger as run,
+  count(*) as runs,
+  round(avg(cost), 4) as average_usd,
+  round(max(cost), 4) as highest_usd,
+  round(avg(searches), 1) as average_searches,
+  round(avg(seconds)) as average_seconds
+from (
+  select
+    runs.id,
+    runs.trigger,
+    runs.cost_usd + coalesce(sum(answers.cost_usd), 0) as cost,
+    coalesce(sum(answers.searches), 0) as searches,
+    extract(epoch from runs.finished_at - runs.started_at) as seconds
+  from public.runs
+  left join public.answers on answers.run_id = runs.id
+  where runs.status = 'done'
+  group by runs.id
+) as finished
+group by trigger
+order by trigger;
+```
+
+Two things hold the total down: a site is checked once a day however many people ask, and free
+checks stop when the day's spend reaches `DAILY_BUDGET_USD`.
+
+## Known limits
+
+- **The daily budget is a brake, not a wall.** It is checked when a free report starts, so reports
+  already under way can go past it. Paid reports are never stopped, but their cost counts, so a
+  very busy paid day would pause free checks until midnight UTC.
+- **The work lives in web requests.** If everybody closes the page and the server is stopped, a
+  report waits until someone opens it again. Nothing is lost, but nobody is told.
+- **Watching costs a small read every 0.7 seconds** for each open page while a report runs.
+- **One run per question.** Assistants do not give the same answer twice. The report says how many
+  answers it counted and that the apps can differ from what we are sent.
+
+**What would change first with more visitors:** a queue, so reports run without anybody watching.
+The runner already takes a report id, claims the work and carries on from saved steps, so a queue
+would call the same function. The stream would stop starting work and only read.
+
+## Not built yet
+
+- **The $29 tracker.** The checkout code and the webhook already handle a subscription, but no
+  button offers it, because the weekly checks and the trend do not exist yet.
+- **Accounts and email.** Buyers use the private link instead.
+- **A live address.** The app has only run on one computer so far.

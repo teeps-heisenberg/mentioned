@@ -97,8 +97,10 @@ magnets and return a score. None of the ones I read sells a one-off report.
 - **Why they pay:** the free result creates a specific worry ("ChatGPT names three competitors
   and not me"). $19 answers the two follow-up questions that worry raises: is it the same on
   Claude and Gemini, and what do I do about it.
-- **Estimated cost** from list prices (to be replaced with measured numbers): free audit about
-  $0.06, full report about $0.80, tracker about $3.40 a month.
+- **Cost to us:** not measured yet. Web searches are expected to be most of it: $0.05 to $0.15 for a
+  free report and $0.35 to $1.05 more for a full one, from list prices and the limits in the code.
+  Tokens come on top. The working is in `docs/ARCHITECTURE.md`. (The first estimate, $0.06 and $0.80,
+  was made when Gemini was still going to search.)
 - **Open question for Abdullah:** the tracker at $29 a month sits level with Otterly Lite (€29,
   daily, 16 prompts). Ours is weekly with 20 questions on 3 models and a fix list. The spec's
   price stands unless you want to undercut (for example $12). Not blocking: it is one Stripe price.
@@ -378,3 +380,8 @@ before the step that uses it, as `CLAUDE.md` requires.
   the part someone can act on today.
 - `Sun 13 Dec 2026, night`: **A failed fix list does not fail the report.** The 60 answers are still worth reading. The page
   says the list is missing and one button writes it.
+- `Sun 13 Dec 2026, night`: **The README says what has not been tried.** Until a real report has been
+  made and paid for, "built" and "proven" are different things, and a reader should not have to find
+  that out alone.
+- `Sun 13 Dec 2026, night`: **Cost is given as a range with its working, not as one number.** The only
+  honest single number is a measured one, and one query will give it.
