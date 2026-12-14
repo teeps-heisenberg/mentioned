@@ -44,12 +44,15 @@ export function findMentions(text: string, variants: readonly string[]): Span[] 
 }
 
 /**
- * "Calendly Free" and "Canva Pro plan" are plans. Counted as businesses of their own, they would
- * take answers away from Calendly and Canva. "Pro" alone can be part of a product's real name.
+ * "Kit (formerly ConvertKit)" and "ConvertKit (now Kit)" are both Kit. "Calendly Free" and "Canva
+ * Pro plan" are plans. Counted as businesses of their own, they would take answers away from the
+ * real one. "Pro" alone can be part of a product's real name.
  */
-function withoutPlan(name: string): string {
+function plainName(name: string): string {
   return name
     .trim()
+    .replace(/^.+\((?:now|now called|renamed to)\s+([^()]+)\)$/i, "$1")
+    .replace(/(\S)\s*\([^()]*\)$/, "$1")
     .replace(
       /\s+\(?(?:free|basic|starter|standard|individual|personal|pro|plus|premium|team|teams|business|enterprise)\s+(?:plan|tier|version|edition)\)?$/i,
       "",
@@ -71,7 +74,7 @@ export function analyzeMentions(
   const seen = new Set<string>();
 
   const others = businesses
-    .map(withoutPlan)
+    .map(plainName)
     .flatMap((name) => {
       const key = brandKey(name);
       const isOwn = ownKeys.has(key) || findMentions(name, variants).length > 0;

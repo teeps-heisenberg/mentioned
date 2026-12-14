@@ -6,6 +6,7 @@ import type { StructuredModel } from "./providers/types";
 
 const INSTRUCTIONS = `List every business, product or brand that this answer suggests to the reader as an option, in the order they first appear.
 Copy each name as it is written in the answer, but give the business or product and not one of its plans: "Calendly", not "Calendly Free".
+If a business is given with an old and a new name, list it once, under the new one.
 Leave out review sites, publications and marketplaces that are only quoted as a source, and anything the answer tells the reader to avoid.
 If it suggests none, return an empty list.`;
 

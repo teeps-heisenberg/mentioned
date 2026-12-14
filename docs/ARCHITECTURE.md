@@ -145,7 +145,7 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 | What happens | What we do |
 |---|---|
 | A model call is slow or fails | 45 seconds at most, and one more try when that can help. Then the answer is saved as "could not check" and left out of the score |
-| One assistant is down | After 3 failures in a run it is not asked again. The others carry on, each in its own line of 4 at a time |
+| One assistant is down | After 3 failures it is left alone. If it said it was busy, what it missed is asked again after 10 and after 30 seconds. The others carry on, each in its own line of 4 at a time |
 | The server stops in the middle | Every finished step is saved. The worker's claim on the report ends after 30 seconds, and the next stream carries on from there |
 | Two tabs, or a friend, open the same report | They watch the same run. One worker holds the claim, and every save checks it, so nothing is asked twice by two workers |
 | A run takes longer than one request may | The runner stops taking new questions after 240 seconds and the stream closes at 280. The browser reconnects and the work goes on |
@@ -175,7 +175,7 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 
 ## What a report costs to make
 
-**Not written down yet.** Two free reports have been made with ChatGPT, none with Claude or Gemini.
+**Not written down yet.** Two free reports and one full report have been made with real models.
 The cost of every call is stored, and the costs page adds it up.
 
 What can be said from list prices (read on 13 December 2026, kept in

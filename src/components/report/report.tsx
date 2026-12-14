@@ -237,10 +237,12 @@ function Headline({ view }: { view: ReportView }): ReactNode {
       : "Writing the questions a buyer would ask";
   }
   if (status === "running" && view.full) {
-    const waiting = view.questions.some(({ answers }) =>
-      answers.some((answer) => answer.status === "pending"),
+    const pending = view.questions.flatMap(({ answers }) =>
+      answers.filter(({ status }) => status === "pending").map(({ model }) => MODEL_LABEL[model]),
     );
-    return waiting ? "Asking ChatGPT, Claude and Gemini" : "Writing what to fix first";
+    return pending.length > 0
+      ? `Asking ${listNames([...new Set(pending)], 3)}`
+      : "Writing what to fix first";
   }
   if (status === "running") {
     return `Asking ChatGPT ${numberWord(view.questions.length)} questions`;

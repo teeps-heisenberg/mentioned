@@ -18,7 +18,7 @@ arrive. $19 once adds Claude and Gemini, 15 more questions and a list of what to
 | Paying $19 and the full report | Built, with Stripe in test mode |
 | $29 a month tracker | Built, with Stripe in test mode. It sends no email yet |
 | Live address | Not yet |
-| Tried for real | The free report, twice, with ChatGPT and the hosted database. Not yet: Claude, Gemini, Stripe and the tracker, which ran on invented answers and a local Postgres |
+| Tried for real | Two free reports, and one bought with Stripe's test card: 20 questions on ChatGPT, Claude and Gemini. Not yet: a real tracker subscription, which ran on invented answers only |
 
 Stripe does not open accounts for businesses in Pakistan, where I live, so payments use Stripe's
 test mode. No real money can be taken: the app refuses a live key.

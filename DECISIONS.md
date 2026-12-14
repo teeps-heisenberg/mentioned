@@ -425,3 +425,9 @@ before the step that uses it, as `CLAUDE.md` requires.
   is time: show the quoted pages apart from the rest.
 - `Mon 14 Dec 2026, 03:20`: **Tables are read out row by row,** "Bolt. Best for: teams. Price: $5.",
   instead of drawn as tables. Real cells hold whole sentences, which do not fit a phone.
+- `Mon 14 Dec 2026, 20:20`: **A busy assistant gets two more chances in the same run.** The buyer paid
+  for three assistants, and a short overload is common. The pauses cost nothing while the others are
+  still answering. The run can take about 40 seconds longer when an assistant is really down, which
+  is better than a report with a third of it missing.
+- `Mon 14 Dec 2026, 20:20`: **A business with an old and a new name is one business,** under the new
+  name. Words in brackets after a name are left out of it.

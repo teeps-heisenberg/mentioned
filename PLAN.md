@@ -407,7 +407,7 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 11a. Paywall block with teaser facts. Stripe: checkout route, webhook with signature check and
       idempotent grant, entitlement route, return polling, cancelled state. Tests first for the
       webhook and entitlements. `payment_succeeded` server event.
-- [ ] 11b. The same path against Stripe itself in test mode. Waits for the keys. **This is the proof
+- [x] 11b. The same path against Stripe itself in test mode. **This is the proof
       of Milestone B: on the local production build, with `stripe listen` running, the test card
       pays and the full report unlocks in place.**
 - [x] 12. Anthropic and Google providers. Full run (20 questions, 3 models), resumable, unlocking
@@ -847,3 +847,17 @@ and Google AI Overviews. Running each question several times to average (the met
      business with pages on a second address.
   Not proven: a plan name in a new real answer, and the cleaner page count (both only in tests).
   Still open: the real cost (14b), which Abdullah can read at `/admin`, then Claude, Gemini and Stripe.
+- `Mon 14 Dec 2026, 20:20`: **step 11b done: first real purchase.** On the local production build, with
+  `stripe listen` running, the test card paid $19 for the buttondown.com report. The signed event
+  arrived, the report unlocked in place and the 82 seconds of work ended with five things to fix.
+  Result: 9 of 43 answers, because Gemini was overloaded and lost 17. After the fix below, "Ask again
+  what failed" brought it to 11 of 59 (ChatGPT 4 of 20, Claude 5 of 20, Gemini 2 of 19). Fixed, with
+  tests (477 pass):
+  1. A busy assistant was dropped for the whole run after 3 failures. What it missed is now asked
+     again after 10 and after 30 seconds.
+  2. "Kit (formerly ConvertKit)" and "ConvertKit (now Kit)" were counted as other businesses than Kit.
+  3. While asking again, the headline named all three assistants. It now names the ones being asked.
+  **Waiting on Abdullah:** billing on the Gemini key. It is on the free tier, which allows 15
+  questions a minute, and one report asks 20. Also the real cost from `/admin` (14b), and the customer
+  portal settings for 15b. Seen on the checkout page: Stripe offers the price in local currency
+  first, so a buyer in Pakistan sees rupees before dollars.

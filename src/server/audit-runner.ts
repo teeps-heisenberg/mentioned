@@ -1,4 +1,5 @@
 import "server-only";
+import { setTimeout as delay } from "node:timers/promises";
 import { brandVariants } from "@/lib/brand";
 import { isFinished } from "@/lib/report-view";
 import { scoreRun, type ModelName } from "@/lib/score";
@@ -19,8 +20,14 @@ const FULL_QUESTIONS = 20;
 /** Calls in flight for each assistant. */
 const AT_ONCE = 4;
 const HEARTBEAT_MS = 10_000;
-/** After this many failures in one run an assistant is not asked again. */
+/** After this many failures in one round an assistant is left alone until the next round. */
 const MAX_FAILURES = 3;
+/**
+ * A busy assistant is often fine again within a minute, while the others are still answering. What
+ * it missed is asked again after each of these pauses.
+ */
+const PAUSES_MS = [10_000, 30_000];
+const BUSY: readonly string[] = ["unavailable", "rate_limited"];
 /** Leaves room to finish the calls already made before the platform ends the request. */
 const STOP_AFTER_MS = 240_000;
 
@@ -40,7 +47,11 @@ export type Services = {
 export async function runAudit(
   publicId: string,
   services: Services,
-  { requestId, stopAfterMs = STOP_AFTER_MS }: { requestId?: string; stopAfterMs?: number } = {},
+  {
+    requestId,
+    stopAfterMs = STOP_AFTER_MS,
+    pausesMs = PAUSES_MS,
+  }: { requestId?: string; stopAfterMs?: number; pausesMs?: readonly number[] } = {},
 ): Promise<void> {
   const started = performance.now();
   const outOfTime = () => performance.now() - started > stopAfterMs;
@@ -60,7 +71,7 @@ export async function runAudit(
     heartbeat = setInterval(() => void held.renew().catch(() => {}), HEARTBEAT_MS);
 
     const prepared = await prepare(publicId, services, held);
-    await answerAll(prepared, services, held, outOfTime);
+    await answerAll(prepared, services, held, { outOfTime, pausesMs });
 
     const final = await reload(publicId, services);
     const answers = final.questions.flatMap((question) => question.answers);
@@ -175,39 +186,62 @@ async function answerAll(
   report: Report,
   services: Services,
   lease: Lease,
-  outOfTime: () => boolean,
+  { outOfTime, pausesMs }: { outOfTime: () => boolean; pausesMs: readonly number[] },
 ): Promise<void> {
   const waiting = report.questions.flatMap((question) =>
     question.answers
       .filter(({ status }) => status === "pending")
-      .map((answer) => ({ answer, question: question.text })),
+      .map((answer) => ({ answer, question: question.text, wasted: 0 })),
   );
   const names = brandVariants(report.profile?.name ?? "", report.domain);
   const providers = new Map(services.providers(isFull(report)).map((one) => [one.name, one]));
-  const failures = new Map<ModelName, number>();
-  const failuresOf = (model: ModelName) => failures.get(model) ?? 0;
   let stopped = false;
 
-  // A slow or broken assistant holds up only its own line.
-  async function worker(line: typeof waiting) {
-    for (let next = line.shift(); next && !stopped; next = line.shift()) {
-      if (outOfTime()) return;
-      const { answer, question } = next;
-      const provider = providers.get(answer.model);
-      const result =
-        provider && failuresOf(answer.model) < MAX_FAILURES
-          ? await answerOne(question, provider, names, services.reader)
-          : unanswered("skipped", 0, 0);
-      if (result.status === "error") {
-        failures.set(answer.model, failuresOf(answer.model) + 1);
+  /** Asks one assistant everything in its line, and returns what is worth asking again later. */
+  async function askRound(
+    model: ModelName,
+    line: typeof waiting,
+    isLast: boolean,
+  ): Promise<typeof waiting> {
+    const provider = providers.get(model);
+    const later: typeof waiting = [];
+    let failures = 0;
+    let isBusy = false;
+
+    async function worker() {
+      for (let next = line.shift(); next && !stopped; next = line.shift()) {
+        if (outOfTime()) return;
+        const result =
+          provider && failures < MAX_FAILURES
+            ? await answerOne(next.question, provider, names, services.reader)
+            : unanswered(isBusy ? "unavailable" : "skipped", 0, 0);
+        const wasted = next.wasted + result.costUsd;
+        if (result.status === "error") {
+          failures += 1;
+          isBusy ||= BUSY.includes(result.error);
+          if (!isLast && BUSY.includes(result.error)) {
+            later.push({ ...next, wasted });
+            continue;
+          }
+        }
+        await lease.saveAnswer(next.answer.id, { ...result, costUsd: wasted });
       }
-      await lease.saveAnswer(answer.id, result);
+    }
+    await Promise.all(Array.from({ length: AT_ONCE }, worker));
+    return later;
+  }
+
+  // A slow or broken assistant holds up only its own line.
+  async function askAll(model: ModelName, line: typeof waiting) {
+    for (let round = 0; line.length > 0 && !stopped && !outOfTime(); round++) {
+      if (round > 0) await delay(pausesMs[round - 1]);
+      line = await askRound(model, line, round >= pausesMs.length);
     }
   }
 
-  const lines = Object.values(Object.groupBy(waiting, ({ answer }) => answer.model));
+  const lines = Map.groupBy(waiting, ({ answer }) => answer.model);
   try {
-    await Promise.all(lines.flatMap((line) => Array.from({ length: AT_ONCE }, () => worker(line))));
+    await Promise.all([...lines].map(([model, line]) => askAll(model, line)));
   } finally {
     stopped = true;
   }

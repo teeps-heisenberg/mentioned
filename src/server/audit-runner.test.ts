@@ -137,6 +137,40 @@ describe("runAudit", () => {
     expect(ask).toHaveBeenCalledTimes(4);
   });
 
+  it("asks again at the end when an assistant was only busy for a while", async () => {
+    let calls = 0;
+    // Busy for both tries of the first four questions, and fine after that.
+    const provider = fakeProvider("chatgpt", async () => {
+      calls += 1;
+      if (calls <= 8) throw new ProviderError("unavailable", { costUsd: 0.01 });
+      return reply;
+    });
+    await runAudit(publicId, services({ providers: () => [provider] }), { pausesMs: [5] });
+    expect((await report()).score).toMatchObject({ answeredCount: 5 });
+    const { rows } = await db.query<{ cost: string }>(
+      "select sum(cost_usd) as cost from public.answers where run_id = $1",
+      [(await report()).run.id],
+    );
+    // Five answers, and the eight tries that cost something and gave nothing.
+    expect(Number(rows[0]?.cost)).toBeCloseTo(5 * 0.01 + 8 * 0.01);
+  });
+
+  it("gives up on an assistant that stays busy, and keeps what the others said", async () => {
+    const ask = vi.fn(async () => {
+      throw new ProviderError("unavailable");
+    });
+    const one = services({
+      providers: () => [fakeProvider("chatgpt", async () => reply), fakeProvider("gemini", ask)],
+    });
+    await runAudit(publicId, one, { pausesMs: [5] });
+    expect((await report()).score).toMatchObject({ answeredCount: 5 });
+    const gemini = (await answers()).filter(({ model }) => model === "gemini");
+    expect(gemini.map(({ status }) => status)).toEqual(Array(5).fill("error"));
+    // At most two rounds of five questions, and every call is tried twice.
+    expect(ask.mock.calls.length).toBeLessThanOrEqual(20);
+    expect((await report()).status).toBe("done");
+  });
+
   it("says why when the site cannot be read", async () => {
     await runAudit(publicId, services({ fetchText: async () => "Loading" }));
     expect(await report()).toMatchObject({ status: "failed", errorCode: "site_unreachable" });

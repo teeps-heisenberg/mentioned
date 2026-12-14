@@ -114,6 +114,12 @@ describe("analyzeMentions", () => {
     ["Canva Pro plan", "Canva"],
     ["Zoho Bookings Free", "Zoho Bookings"],
     ["Google Workspace Individual plan", "Google Workspace"],
+    // One business with an old and a new name.
+    ["Kit (formerly ConvertKit)", "Kit"],
+    ["Kit (ConvertKit)", "Kit"],
+    ["ConvertKit (now Kit)", "Kit"],
+    ["Brevo (formerly Sendinblue)", "Brevo"],
+    ["(Unnamed)", "(Unnamed)"],
     // Not a plan: these are what the product is called.
     ["Final Cut Pro", "Final Cut Pro"],
     ["Free", "Free"],
