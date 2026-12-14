@@ -4,6 +4,7 @@ import {
   buyersPurchase,
   entitlementFor,
   ownSubscription,
+  trackerEnding,
   type Viewer,
 } from "@/lib/entitlement-rules";
 import type { Access } from "@/lib/report-view";
@@ -59,6 +60,7 @@ export async function accessTo(
   return {
     ...entitlementFor(purchases, viewer),
     subscription: subscription === "active" || subscription === "past_due" ? subscription : null,
+    ending: trackerEnding(purchases, viewer),
     key: bought ? signKey(bought.id, secret) : null,
   };
 }

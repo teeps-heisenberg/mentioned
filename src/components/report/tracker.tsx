@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { z } from "zod";
 import { postJson } from "@/lib/api-client";
 import { PRICE } from "@/lib/products";
-import type { Check, ReportView } from "@/lib/report-view";
+import type { Access, Check, ReportView } from "@/lib/report-view";
 import { changeWords, shareOf } from "@/lib/trend";
 import { longDate } from "@/lib/words";
 import { Confirming, Problem, TEST_CARD, useStripePage } from "./buy";
@@ -18,24 +18,41 @@ export function Tracker({
   tracker,
   running,
   canManage,
+  ending,
+  justPaid,
   onStarted,
 }: {
   publicId: string;
   tracker: Tracked;
   running: boolean;
   canManage: boolean;
+  ending: Access["ending"];
+  justPaid: boolean;
   onStarted: () => void;
 }) {
   const { checks, nextCheckAt, failedCheckAt, checkedToday } = tracker;
+  const section = useRef<HTMLElement>(null);
+
+  // The report above looks the same as before they paid, so start at what they bought.
+  useEffect(() => {
+    if (justPaid) section.current?.scrollIntoView({ behavior: "instant" });
+  }, [justPaid]);
+
   if (checks.length === 0) return null;
   const change = changeWords(checks);
+  const last = ending && new Date(ending.at);
   return (
-    <section id="count" className="bg-paper-sunk" aria-labelledby="count-title">
+    <section ref={section} id="count" className="bg-paper-sunk" aria-labelledby="count-title">
       <div className="page grid gap-x-12 gap-y-10 py-16 lg:grid-cols-12 lg:py-20">
         <div className={change ? "lg:col-span-7" : "lg:col-span-8"}>
           <h2 id="count-title" className="text-title font-extrabold">
             How your count changes
           </h2>
+          {justPaid ? (
+            <p role="status" className="mt-4 text-lead font-bold">
+              Payment confirmed. We check every week from now on.
+            </p>
+          ) : null}
           <p className="mt-4 max-w-[34em] text-lead">
             {change ?? "The first check is in. A line starts here when there is a second one."}
           </p>
@@ -51,7 +68,16 @@ export function Tracker({
           ) : null}
           {running ? null : (
             <div className="mt-8">
-              {nextCheckAt ? (
+              {ending ? (
+                <p className="mb-4 max-w-[40em] font-semibold">
+                  The tracker is cancelled, so no more payments are taken. It runs until{" "}
+                  {longDate(ending.at)}.{" "}
+                  {ending.keepsReport
+                    ? "The full report stays open after that."
+                    : "The full report closes then too."}
+                </p>
+              ) : null}
+              {nextCheckAt && (!last || new Date(nextCheckAt) < last) ? (
                 <p className="mb-4 max-w-[40em] font-semibold">
                   The next weekly check is on {longDate(nextCheckAt)}. Come back to this page to see
                   it.
@@ -64,7 +90,12 @@ export function Tracker({
               ) : (
                 <CheckNow publicId={publicId} onStarted={onStarted} />
               )}
-              {canManage ? <Manage publicId={publicId} /> : null}
+              {canManage ? (
+                <Manage
+                  publicId={publicId}
+                  label={ending ? "Keep the tracker" : "Change your card or cancel"}
+                />
+              ) : null}
             </div>
           )}
         </div>
@@ -230,7 +261,7 @@ function CheckNow({ publicId, onStarted }: { publicId: string; onStarted: () => 
   );
 }
 
-function Manage({ publicId }: { publicId: string }) {
+function Manage({ publicId, label }: { publicId: string; label: string }) {
   const { opening, problem, open } = useStripePage(publicId);
   return (
     <div className="mt-3">
@@ -240,7 +271,7 @@ function Manage({ publicId }: { publicId: string }) {
         disabled={opening !== null}
         onClick={() => open("billing")}
       >
-        {opening ? "Opening your billing page" : "Change your card or cancel"}
+        {opening ? "Opening your billing page" : label}
       </button>
       <Problem>{problem}</Problem>
     </div>
@@ -285,7 +316,7 @@ export function TrackerOffer({
   const section = useRef<HTMLElement>(null);
 
   // Back from the payment page: start where the news is.
-  const back = useRef(step !== "none");
+  const back = useRef(step !== "none" && step !== "paid");
   useEffect(() => {
     if (back.current) section.current?.scrollIntoView({ behavior: "instant" });
     back.current = false;

@@ -81,7 +81,7 @@ describe("openBilling", () => {
     expect(sent[0]?.path).toBe("/v1/billing_portal/sessions");
     expect(Object.fromEntries(sent[0]?.body ?? [])).toEqual({
       customer: "cus_1",
-      return_url: "https://mentioned.test/r/abcdefghijklmnop",
+      return_url: "https://mentioned.test/r/abcdefghijklmnop#count",
     });
   });
 });
@@ -158,6 +158,17 @@ describe("readChange", () => {
       status,
       periodEnd: "2027-01-15T08:00:00.000Z",
     });
+  });
+
+  it.each([
+    // What the billing page sends for a subscription made today, seen on 14 December 2026.
+    ["cancel_at", { cancel_at: 1_800_000_000, cancel_at_period_end: false }, "2027-01-15T08:00:00.000Z"],
+    ["the end of the period", { cancel_at: null, cancel_at_period_end: true }, "2027-01-15T08:00:00.000Z"],
+    ["nothing", { cancel_at: null, cancel_at_period_end: false }, null],
+  ])("knows when a cancelled subscription ends from %s", async (_, now, endsAt) => {
+    const { payments: cancelled } = setup(now);
+    const change = await read("customer.subscription.updated", { id: "sub_1" }, cancelled);
+    expect(change).toMatchObject({ status: "active", endsAt });
   });
 
   it("finds the subscription of an invoice, and skips an invoice without one", async () => {

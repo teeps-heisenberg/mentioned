@@ -10,6 +10,7 @@ const purchasesSchema = z.array(
     status: z.enum(["paid", "active", "past_due", "canceled"]),
     deviceHash: z.string().nullable(),
     customerId: z.string().nullable(),
+    endsAt: z.string().nullable(),
   }),
 );
 
@@ -33,6 +34,7 @@ export async function applyChange(call: CallFunction, change: PaymentChange) {
           ...event,
           ...now,
           p_subscription_id: change.subscriptionId,
+          p_ends_at: change.endsAt,
         })
       : await call("record_purchase", {
           ...event,

@@ -150,6 +150,8 @@ export function Report({
           tracker={view.tracker}
           running={status !== "done"}
           canManage={access.subscription !== null}
+          ending={access.ending}
+          justPaid={step === "paid"}
           onStarted={onCheckStarted}
         />
       ) : null}
@@ -237,11 +239,12 @@ function Headline({ view }: { view: ReportView }): ReactNode {
       : "Writing the questions a buyer would ask";
   }
   if (status === "running" && view.full) {
-    const pending = view.questions.flatMap(({ answers }) =>
-      answers.filter(({ status }) => status === "pending").map(({ model }) => MODEL_LABEL[model]),
+    const answers = view.questions.flatMap((question) => question.answers);
+    const pending = ASSISTANTS.filter((assistant) =>
+      answers.some(({ model, status }) => model === assistant && status === "pending"),
     );
     return pending.length > 0
-      ? `Asking ${listNames([...new Set(pending)], 3)}`
+      ? `Asking ${listNames(pending.map((model) => MODEL_LABEL[model]), 3)}`
       : "Writing what to fix first";
   }
   if (status === "running") {

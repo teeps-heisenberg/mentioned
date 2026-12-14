@@ -5,6 +5,8 @@ export type PurchaseFact = {
   product: Product;
   status: "paid" | "active" | "past_due" | "canceled";
   deviceHash: string | null;
+  /** The last moment of a tracker that was cancelled. Null means it goes on. */
+  endsAt: string | null;
 };
 
 export type Viewer = {
@@ -32,6 +34,19 @@ export function entitlementFor(purchases: readonly PurchaseFact[], viewer: Viewe
     report: own.length > 0,
     tracker: own.some(({ product }) => product === "tracker"),
   };
+}
+
+/** When this viewer's tracker ends, if it was cancelled, and what is left after that. */
+export function trackerEnding(
+  purchases: readonly PurchaseFact[],
+  viewer: Viewer,
+): { at: string; keepsReport: boolean } | null {
+  const own = ownAndValid(purchases, viewer);
+  const trackers = own.filter(({ product }) => product === "tracker");
+  const ends = trackers.flatMap(({ endsAt }) => endsAt ?? []).sort();
+  const last = ends.at(-1);
+  if (!last || ends.length < trackers.length) return null;
+  return { at: last, keepsReport: own.some(({ product }) => product === "report") };
 }
 
 /** The purchase that opens the report for this viewer. One that never ends comes first. */

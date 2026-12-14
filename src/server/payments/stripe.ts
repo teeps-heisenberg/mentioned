@@ -46,11 +46,14 @@ export function createStripePayments(settings: Settings, httpClient?: Stripe.Htt
    */
   async function subscriptionNow(id: string) {
     const subscription = await stripe.subscriptions.retrieve(id);
-    const end = subscription.items.data[0]?.current_period_end;
+    const end = subscription.items.data[0]?.current_period_end ?? null;
+    // Newer subscriptions get a date when they are cancelled, older ones only a yes or no.
+    const last = subscription.cancel_at ?? (subscription.cancel_at_period_end ? end : null);
     return {
       subscriptionId: id,
       status: ourStatus(subscription.status),
-      periodEnd: end ? new Date(end * 1_000).toISOString() : null,
+      periodEnd: toIso(end),
+      endsAt: toIso(last),
     };
   }
 
@@ -78,7 +81,8 @@ export function createStripePayments(settings: Settings, httpClient?: Stripe.Htt
       // The address works for a short time only, so it is made when someone asks for it.
       const session = await stripe.billingPortal.sessions.create({
         customer: customerId,
-        return_url: `${settings.siteUrl}/r/${publicId}`,
+        // What they changed there shows in the tracker section.
+        return_url: `${settings.siteUrl}/r/${publicId}#count`,
       });
       return session.url;
     },
@@ -140,6 +144,9 @@ function verify(stripe: Stripe, body: string, signature: string | null, secret: 
     throw new AppError("payment_unverified", "The signature does not match.", { cause });
   }
 }
+
+const toIso = (seconds: number | null) =>
+  seconds === null ? null : new Date(seconds * 1_000).toISOString();
 
 /** Anything that is not paid up or briefly late gives no access. */
 function ourStatus(status: string): SubscriptionStatus {

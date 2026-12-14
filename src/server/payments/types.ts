@@ -25,7 +25,13 @@ export type PaymentChange =
       status: "paid" | SubscriptionStatus;
       visitId: string | null;
     })
-  | (FromEvent & { kind: "subscription"; subscriptionId: string; status: SubscriptionStatus });
+  | (FromEvent & {
+      kind: "subscription";
+      subscriptionId: string;
+      status: SubscriptionStatus;
+      /** Set when it was cancelled and runs until the month that was paid for is over. */
+      endsAt: string | null;
+    });
 
 export type SubscriptionStatus = "active" | "past_due" | "canceled";
 

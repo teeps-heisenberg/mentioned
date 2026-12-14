@@ -861,3 +861,15 @@ and Google AI Overviews. Running each question several times to average (the met
   questions a minute, and one report asks 20. Also the real cost from `/admin` (14b), and the customer
   portal settings for 15b. Seen on the checkout page: Stripe offers the price in local currency
   first, so a buyer in Pakistan sees rupees before dollars.
+- `Mon 14 Dec 2026, 23:32`: **step 15b, the tracker with real Stripe, nearly done.** On the production
+  build the test card subscribed for $29 a month, both signed events were applied, "Check again now"
+  took 77 seconds and the line went from 11 of 59 to 17 of 60. Gemini refused three questions on its
+  free tier and answered all three in the next round, so the fix from 11b works for real. The billing
+  page opened and cancelled at the end of the month. Fixed, with tests (485 pass):
+  1. The page did not show that the tracker was cancelled, and still promised more checks. Stripe
+     sends `cancel_at` for this and leaves `cancel_at_period_end` false, so both are read.
+  2. The payment can reach us before the buyer is back. They then landed at the top of the page with
+     no word about what they bought.
+  3. The headline changed the order of the assistants while the answers came in.
+  **Waiting on Abdullah:** the eighth migration (`20261214200000_tracker_end.sql`). It must run
+  before the new version does. Then: cancel, keep and end it once more with real Stripe, and tick 15b.

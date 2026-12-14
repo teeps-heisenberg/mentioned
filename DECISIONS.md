@@ -431,3 +431,12 @@ before the step that uses it, as `CLAUDE.md` requires.
   is better than a report with a third of it missing.
 - `Mon 14 Dec 2026, 20:20`: **A business with an old and a new name is one business,** under the new
   name. Words in brackets after a name are left out of it.
+- `Mon 14 Dec 2026, 23:32`: **The page says when a cancelled tracker ends, and what stays open.** Stripe
+  keeps a cancelled subscription active until the paid month is over, so the page looked as if
+  nothing had happened. Someone who has just cancelled wants to know that no more money is taken. It
+  also says whether the full report closes then, which depends on having bought it separately.
+- `Mon 14 Dec 2026, 23:32`: **Cancelling is taken back with "Keep the tracker",** on the same Stripe page.
+  We ask for no reason and offer no discount.
+- `Mon 14 Dec 2026, 23:32`: **After paying for the tracker the buyer lands at the trend,** with "Payment
+  confirmed" there. The report above it looks the same as before, so the top of the page would look
+  as if the payment had failed.

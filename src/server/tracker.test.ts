@@ -55,6 +55,7 @@ const change = (subscriptionId: string, status: "active" | "past_due" | "cancele
     subscriptionId,
     status,
     periodEnd: null,
+    endsAt: null,
   });
 
 const run = () => runAudit(publicId, services);

@@ -45,6 +45,7 @@ Addresses that start like this show the harder cases:
 | `partial.example` | One answer fails. If you then buy, the fix list fails too and can be asked for again |
 | `long.example` | Very long names and answers |
 | `tracked.example` | Buy the weekly one, and there are eight weeks to look at |
+| `tracked.example`, bought weekly | Press "Change your card or cancel": it is cancelled for the end of the month. "Keep the tracker" takes that back |
 | `late.example` | Buy the weekly one, then press "Change your card or cancel": the card fails. Press again to repair it |
 
 On any other address that button ends the subscription.

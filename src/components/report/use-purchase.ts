@@ -10,7 +10,7 @@ const SLOW_AFTER_MS = 30_000;
 const GIVE_UP_AFTER_MS = 10 * 60_000;
 
 export type Returned = "success" | "cancelled" | null;
-export type PurchaseStep = "none" | "confirming" | "slow" | "cancelled";
+export type PurchaseStep = "none" | "confirming" | "slow" | "cancelled" | "paid";
 
 /**
  * What the buyer sees after the payment page. Coming back proves nothing, so the page asks our
@@ -26,7 +26,9 @@ export function usePurchase(
   const hadReport = initial.report;
   const [access, setAccess] = useState(initial);
   const [step, setStep] = useState<PurchaseStep>(() => {
-    if (initial[product] || returned === null) return "none";
+    if (returned === null) return "none";
+    // The payment can reach our server before the buyer is back.
+    if (initial[product]) return returned === "success" ? "paid" : "none";
     return returned === "success" ? "confirming" : "cancelled";
   });
   const waiting = step === "confirming" || step === "slow";
@@ -52,7 +54,8 @@ export function usePurchase(
       if (stop.signal.aborted) return;
       if (found?.[product]) {
         // A tracker added to a finished report changes what the server sends, and nothing is made.
-        if (hadReport) return window.location.replace(`${window.location.pathname}#count`);
+        // The address still says they come from the payment page, so they get the same welcome.
+        if (hadReport) return window.location.replace(window.location.href);
         setAccess(found);
         setStep("none");
         onPaid();

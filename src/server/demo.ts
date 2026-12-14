@@ -190,12 +190,13 @@ function demoPayments({ call, db }: Awaited<ReturnType<typeof createLocalDatabas
       return `/r/${publicId}?checkout=success&product=${product}`;
     },
     /**
-     * There is no billing page here, so pressing the button ends the subscription. For an address
-     * that starts with "late" the card fails first, and pressing again repairs it.
+     * There is no billing page here, so pressing the button cancels the subscription for the end
+     * of the month, and pressing again keeps it. For an address that starts with "late" the card
+     * fails first, and pressing again repairs it.
      */
     async openBilling({ customerId, publicId }) {
-      const { rows } = await db.query<{ domain: string; status: string }>(
-        `select domain, purchases.status from public.purchases
+      const { rows } = await db.query<{ domain: string; status: string; ending: boolean }>(
+        `select domain, purchases.status, ends_at is not null as ending from public.purchases
          join public.audits on audits.id = audit_id where stripe_customer_id = $1`,
         [customerId],
       );
@@ -206,10 +207,13 @@ function demoPayments({ call, db }: Awaited<ReturnType<typeof createLocalDatabas
         eventId: crypto.randomUUID(),
         eventType: "demo",
         subscriptionId: customerId,
-        status: late ? next : "canceled",
+        status: late ? next : "active",
         periodEnd: null,
+        endsAt:
+          late || rows[0]?.ending ? null : new Date(Date.now() + 30 * 86_400_000).toISOString(),
       });
-      return `/r/${publicId}`;
+      // Another address than the one they are on, so the page loads again as it does after Stripe.
+      return `/r/${publicId}?billing=${Date.now()}#count`;
     },
     async readChange() {
       throw new AppError("payment_unverified", "The demo takes no payment events.");

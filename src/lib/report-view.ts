@@ -122,6 +122,8 @@ export const accessSchema = z.object({
   tracker: z.boolean(),
   /** A subscription paid for on this device, the only place it can be managed from. */
   subscription: z.enum(["active", "past_due"]).nullable(),
+  /** The tracker was cancelled and runs until this moment. */
+  ending: z.object({ at: z.string(), keepsReport: z.boolean() }).nullable(),
   key: z.string().nullable(),
 });
 

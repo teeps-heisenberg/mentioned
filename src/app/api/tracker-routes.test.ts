@@ -7,6 +7,7 @@ import { POST as checkAgain } from "./audits/[publicId]/check/route";
 import { GET as daily } from "./cron/weekly/route";
 import { POST as checkout } from "./stripe/checkout/route";
 import { POST as portal } from "./stripe/portal/route";
+import { GET as readEntitlement } from "./audits/[publicId]/entitlement/route";
 
 const PUBLIC_ID = "abcdefghijklmnop";
 const SECRET = "a".repeat(32);
@@ -83,7 +84,7 @@ const post = (handler: typeof portal, cookie: string, body?: unknown) =>
     }),
     { params: Promise.resolve({ publicId: PUBLIC_ID }) },
   );
-const become = (status: "past_due" | "canceled") =>
+const become = (status: "active" | "past_due" | "canceled", endsAt: string | null = null) =>
   applyChange(local.call, {
     kind: "subscription",
     eventId: crypto.randomUUID(),
@@ -91,6 +92,7 @@ const become = (status: "past_due" | "canceled") =>
     subscriptionId,
     status,
     periodEnd: null,
+    endsAt,
   });
 const code = async (response: Response) => (await response.json()).error.code;
 
@@ -118,6 +120,31 @@ describe("POST /api/stripe/portal", () => {
       expect(await code(response)).toBe("not_entitled");
     }
     expect(opened).toEqual([]);
+  });
+});
+
+describe("a tracker that was cancelled", () => {
+  const access = async () => {
+    const request = new Request("https://mentioned.test/", { headers: { cookie: BUYER } });
+    const context = { params: Promise.resolve({ publicId: PUBLIC_ID }) };
+    return (await readEntitlement(request, context)).json();
+  };
+
+  it("stays open until its last day, says so, and can be kept after all", async () => {
+    await become("active", "2027-01-14T18:14:06.000Z");
+    const ending = await access();
+    expect(ending).toMatchObject({ tracker: true, ending: { keepsReport: false } });
+    expect(new Date(ending.ending.at).toISOString()).toBe("2027-01-14T18:14:06.000Z");
+    expect((await post(checkAgain, BUYER)).status).toBe(200);
+
+    await become("active");
+    expect(await access()).toMatchObject({ tracker: true, ending: null });
+  });
+
+  it("closes when the last day is over", async () => {
+    await become("active", "2027-01-14T18:14:06.000Z");
+    await become("canceled", "2027-01-14T18:14:06.000Z");
+    expect(await access()).toMatchObject({ report: false, tracker: false, ending: null });
   });
 });
 

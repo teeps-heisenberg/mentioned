@@ -71,6 +71,7 @@ describe("GET /r/[publicId]/open", () => {
       report: true,
       tracker: false,
       subscription: null,
+      ending: null,
       key,
     });
   });
@@ -82,7 +83,7 @@ describe("GET /r/[publicId]/open", () => {
   });
 
   it("gives no key to someone who has not paid", async () => {
-    const nobody = { report: false, tracker: false, subscription: null, key: null };
+    const nobody = { report: false, tracker: false, subscription: null, ending: null, key: null };
     expect(await accessWith(`device=${"s".repeat(43)}`)).toEqual(nobody);
     expect(await accessWith("")).toEqual(nobody);
   });
