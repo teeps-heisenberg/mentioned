@@ -422,8 +422,8 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 15. Tracker subscription checkout, daily cron with weekly re-runs, "Check again now",
       trend chart, Customer Portal, `tracker_enabled`. The cron route is tested locally with a
       request carrying the bearer secret.
-- [ ] 15b. The same with real Stripe in test mode: subscribe, open the portal, cancel, and see the
-      page change. Waits for the keys and for the portal settings to be saved once.
+- [x] 15b. The same with real Stripe in test mode: subscribe, open the portal, cancel, and see the
+      page change.
 
 **Extras, in this order, each shipped whole or not at all**
 
@@ -873,3 +873,10 @@ and Google AI Overviews. Running each question several times to average (the met
   3. The headline changed the order of the assistants while the answers came in.
   **Waiting on Abdullah:** the eighth migration (`20261214200000_tracker_end.sql`). It must run
   before the new version does. Then: cancel, keep and end it once more with real Stripe, and tick 15b.
+- `Mon 14 Dec 2026, 23:41`: **step 15b done.** The eighth migration is applied. With real Stripe in test
+  mode: the cancellation was taken back, made again (the page says 14 January 2027, the same day as
+  Stripe), and then the subscription was ended. The tracker closed, the $19 report stayed open and
+  the offer came back. Subscribing again landed at the trend with "Payment confirmed". That time the
+  invoice event came before the checkout event, and the result was still right. Not tried: a renewal
+  after a month, a card that fails at renewal (both only in tests), and Vercel's daily call, which
+  needs the live site. Still open: the real cost (14b), then the sample report (10b).
