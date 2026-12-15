@@ -104,7 +104,8 @@ export function FullAnswer({ answer, text, you }: { answer: AnswerView; text: st
   );
 }
 
-function Blocks({ blocks, drawn }: { blocks: Block[]; drawn: boolean }) {
+/** An answer in the assistant's words, with the marks on it. */
+export function Blocks({ blocks, drawn }: { blocks: readonly Block[]; drawn: boolean }) {
   let marks = 0;
   const nextDraw = (): Draw | undefined =>
     drawn ? { on: "load", after: 200 + marks++ * 220, for: 380 } : undefined;

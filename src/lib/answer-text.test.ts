@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { excerpt, markUp, type Block } from "./answer-text";
+import { excerpt, markUp, shorten, type Block } from "./answer-text";
 
 const you = { names: ["Acme Tools", "AcmeTools", "acmetools.com"], domain: "acmetools.com" };
 const mark = (text: string, others: string[] = []) => markUp(text, you, others);
@@ -112,5 +112,24 @@ describe("excerpt", () => {
     const result = excerpt(blocks);
     expect(result.blocks).toEqual([blocks[2]]);
     expect(result).toMatchObject({ before: true, after: false });
+  });
+});
+
+describe("shorten", () => {
+  const blocks = markUp("Start with Kit today.\n\n- Then look at Ghost and others.", you, ["Kit", "Ghost"]);
+  const read = (most: number) =>
+    shorten(blocks, most).map(({ parts }) => parts.map(({ text }) => text).join(""));
+
+  it("keeps everything when there is room", () => {
+    expect(shorten(blocks, 500)).toEqual(blocks);
+  });
+
+  it("stops between two words and says so", () => {
+    expect(read(30)).toEqual(["Start with Kit today.", "Then…"]);
+  });
+
+  it("never marks half a name", () => {
+    const [block] = shorten(blocks, 12);
+    expect(block?.parts).toEqual([{ text: "Start with " }, { text: "…" }]);
   });
 });

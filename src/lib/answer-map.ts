@@ -1,6 +1,10 @@
 import type { AnswerView, QuestionView } from "./report-view";
 
-export type CellState = "you" | "instead" | "none" | "unchecked" | "pending";
+export type CellState = "you" | "instead" | "none" | "unchecked" | "pending" | "unasked";
+
+export const ASSISTANTS: readonly AnswerView["model"][] = ["chatgpt", "claude", "gemini"];
+/** How many questions a full report has. */
+export const FULL_QUESTIONS = 20;
 
 function stateOf(answer: AnswerView | undefined): CellState {
   if (!answer || answer.status === "pending") return "pending";

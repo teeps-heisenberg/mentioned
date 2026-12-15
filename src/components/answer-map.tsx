@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { CellState } from "@/lib/answer-map";
 
 export type Cell = { state: CellState; question?: string; href?: string };
@@ -12,19 +12,29 @@ const LOOK: Record<CellState, string> = {
   none: "",
   unchecked: "cell-unchecked",
   pending: "cell-pending",
+  unasked: "cell-unasked",
 };
 
 /**
  * One pen mark for every answer, one row for every assistant. It fills in while answers arrive and
  * leads to each of them afterwards. The marks are left out for screen readers and the keyboard:
- * each row says its count in words, and the questions follow with headings of their own.
+ * each row says its count in words, and the questions follow with headings of their own. With
+ * `drawn` the marks are drawn as the reader scrolls to them. `who` is the business it is about.
  */
-export function AnswerMap({ rows }: { rows: readonly MapRow[] }) {
+export function AnswerMap({
+  rows,
+  drawn = false,
+  who = "you",
+}: {
+  rows: readonly MapRow[];
+  drawn?: boolean;
+  who?: string;
+}) {
   const [pointed, setPointed] = useState<string | null>(null);
   const has = (state: CellState) =>
     rows.some(({ cells }) => cells.some((cell) => cell.state === state));
   return (
-    <div>
+    <div className={drawn ? "map-read" : ""}>
       <dl className="grid grid-flow-row-dense grid-cols-[1fr_auto] items-end gap-x-6 sm:grid-cols-[auto_1fr_auto]">
         {rows.map(({ name, cells, count }) => (
           <div key={name} className="contents">
@@ -45,7 +55,7 @@ export function AnswerMap({ rows }: { rows: readonly MapRow[] }) {
                     onMouseEnter={() => setPointed(question ?? null)}
                   />
                 ) : (
-                  <span key={index} className={look} />
+                  <span key={index} className={look} style={{ "--at": index } as CSSProperties} />
                 );
               })}
             </dd>
@@ -58,10 +68,11 @@ export function AnswerMap({ rows }: { rows: readonly MapRow[] }) {
           <span className="line-clamp-1">{pointed}</span>
         ) : (
           <>
-            <Key state="you">mentioned you</Key>
+            <Key state="you">mentioned {who}</Key>
             <Key state="instead">named others</Key>
             {has("none") ? <Key state="none">named nobody</Key> : null}
             {has("unchecked") ? <Key state="unchecked">could not check</Key> : null}
+            {has("unasked") ? <Key state="unasked">not asked yet</Key> : null}
           </>
         )}
       </p>

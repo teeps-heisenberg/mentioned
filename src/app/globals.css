@@ -3,7 +3,7 @@
 /*
  * Design tokens. Meaning lives in DESIGN.md; the short version is four instruments:
  * highlighter = you were mentioned, red pen = named instead of you,
- * grey pencil = could not check, ink bar = locked.
+ * grey pencil = could not check, empty box = not asked yet.
  */
 
 /* Primitives: the only place raw colour values appear. */
@@ -24,6 +24,9 @@
 :root {
   color-scheme: light dark;
 
+  --page-width: 96rem;
+  --page-margin: clamp(1.25rem, 5vw, 4rem);
+
   --paper: var(--white);
   --paper-sunk: var(--grey-100);
   --text: var(--ink-950);
@@ -34,7 +37,6 @@
   --on-you: var(--ink-950);
   --instead: var(--pen-red);
   --unchecked: var(--grey-600);
-  --locked: var(--ink-950);
 
   --action: var(--ink-950);
   --action-hover: var(--ink-800);
@@ -57,7 +59,6 @@
     --instead: var(--pen-red-light);
     --unchecked: var(--grey-400);
     /* A black bar would vanish on an ink ground, so the bar takes the colour of the text. */
-    --locked: #f1f2f3;
 
     --action: #f1f2f3;
     --action-hover: var(--grey-200);
@@ -79,7 +80,6 @@
   --color-on-you: var(--on-you);
   --color-instead: var(--instead);
   --color-unchecked: var(--unchecked);
-  --color-locked: var(--locked);
   --color-action: var(--action);
   --color-on-action: var(--on-action);
 
@@ -109,10 +109,19 @@
 
 @layer base {
   html {
+    /* Above 1600 px everything grows together, so a large screen is filled and not just framed. */
+    font-size: clamp(100%, 50% + 0.5vw, 125%);
     scroll-behavior: smooth;
+    /* A link or a field we jump to must not end up under what stays at the top: the header, or
+       the contents line of a report. */
+    scroll-padding-top: 3rem;
     scrollbar-color: var(--text-quiet) transparent;
     scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
+  }
+
+  html:has(header.sticky) {
+    scroll-padding-top: 5.5rem;
   }
 
   body {
@@ -159,9 +168,35 @@
 @layer components {
   .page {
     width: 100%;
-    max-width: 82rem;
+    max-width: var(--page-width);
     margin-inline: auto;
-    padding-inline: clamp(1.25rem, 5vw, 4rem);
+    padding-inline: var(--page-margin);
+  }
+
+  /* A sheet that starts in the column and runs off the right edge of the window. */
+  .sheet {
+    position: relative;
+    isolation: isolate;
+  }
+
+  .sheet::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    inset: 0 -100vw 0 0;
+    background: var(--paper-sunk);
+  }
+
+  /* On one column it fills the window on both sides. */
+  @media (width < 64rem) {
+    .sheet::before {
+      inset-inline: -100vw;
+    }
+  }
+
+  /* Keeps what runs off the edge from making the page scroll sideways. */
+  .edges {
+    overflow-x: clip;
   }
 
   /* Highlighter: this is you. Text on it is ink in both themes. */
@@ -240,15 +275,6 @@
     color: var(--unchecked);
   }
 
-  /* Ink bar: locked. Never placed over real content, only over nothing. */
-  .bar-locked {
-    display: inline-block;
-    height: 1.05em;
-    vertical-align: -0.18em;
-    background: var(--locked);
-    border-radius: 1px;
-  }
-
   /* A count as a pen stroke: the length is the share of answers. */
   .share {
     display: block;
@@ -282,9 +308,70 @@
     background: var(--stroke-unchecked) no-repeat 0 100% / 100% 8px;
   }
 
+  /* A box to be filled in: what paying adds. */
+  .cell-unasked {
+    background: none;
+    border: 1px solid color-mix(in srgb, var(--text-quiet) 55%, transparent);
+    border-radius: 1px;
+  }
+
   a.cell:hover {
     outline: 2px solid var(--text);
     outline-offset: 1px;
+  }
+
+  /* The answer being shown right now, in a map where each mark is a button. */
+  button.cell {
+    position: relative;
+    border-radius: 1px;
+  }
+
+  button.cell::before {
+    content: "";
+    position: absolute;
+    inset: -8px -2px;
+  }
+
+  button.cell[aria-pressed="true"] {
+    outline: 2px solid var(--text);
+    outline-offset: 2px;
+  }
+
+  button.cell:hover {
+    outline: 2px solid var(--text-quiet);
+    outline-offset: 2px;
+  }
+
+  /* A row of names that runs past both edges. It moves only while the page is scrolled. */
+  .wall-row {
+    display: flex;
+    width: max-content;
+    gap: 0 1.1em;
+    white-space: nowrap;
+  }
+
+  /* The pen line down the margin that joins the steps. */
+  .pen-line {
+    width: 3px;
+    background: var(--text);
+    transform-origin: 50% 0;
+  }
+
+  .tick {
+    display: inline-block;
+    width: 1.15em;
+    height: 0.9em;
+    vertical-align: -0.06em;
+  }
+
+  /* A plus that becomes a minus. */
+  .faq-sign path:last-child {
+    transform-origin: 50% 50%;
+    transition: transform 220ms var(--ease-pen);
+  }
+
+  .faq[open] .faq-sign path:last-child {
+    transform: scaleY(0);
   }
 
   /* A line to fill in. Focus goes over it once more, and an error is written in red pen. */
@@ -354,6 +441,27 @@
     background-size: 100% 100%;
   }
 
+  .button-small {
+    min-height: 2.75rem;
+    padding: 0.375rem 1.125rem;
+    font-size: var(--text-small);
+  }
+
+  /* The second choice next to a button: the same bar, not filled in. */
+  .button-line {
+    background-color: transparent;
+    background-image: linear-gradient(var(--action), var(--action));
+    box-shadow: inset 0 0 0 2px var(--action);
+    color: var(--text);
+    transition:
+      background-size 260ms var(--ease-pen),
+      color 160ms var(--ease-pen);
+  }
+
+  .button-line:hover:not(:disabled) {
+    color: var(--on-action);
+  }
+
   .button:active:not(:disabled) {
     background-color: var(--action-hover);
   }
@@ -413,7 +521,38 @@
       animation-delay: 600ms;
     }
 
+    /* The marks of a map are drawn one after the other, from left to right. */
+    .map-drawn .cell {
+      animation: wipe 420ms var(--ease-pen) calc(700ms + var(--at) * 55ms) backwards;
+    }
+
+    /* The next answer is laid over the last one. Its marks are then drawn. */
+    .turned {
+      animation: turned 320ms var(--ease-pen);
+    }
+
     @supports (animation-timeline: view()) {
+      .wall-row {
+        animation: wall linear both;
+        animation-timeline: view();
+      }
+
+      .wall-row:nth-child(even) {
+        animation-direction: reverse;
+      }
+
+      .pen-line {
+        animation: pen linear both;
+        animation-timeline: view();
+        animation-range: cover 18% cover 62%;
+      }
+
+      .map-read dl .cell {
+        animation: wipe linear both;
+        animation-timeline: view();
+        animation-range: entry calc(20% + var(--at) * 3%) entry calc(60% + var(--at) * 6%);
+      }
+
       .reading {
         view-timeline: --reading block;
       }
@@ -459,6 +598,27 @@
   100% {
     transform: scaleX(1);
     opacity: 0;
+  }
+}
+
+@keyframes wall {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-28vw);
+  }
+}
+
+@keyframes pen {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@keyframes turned {
+  from {
+    opacity: 0.25;
   }
 }
 

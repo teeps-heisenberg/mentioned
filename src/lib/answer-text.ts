@@ -161,3 +161,26 @@ export function excerpt(blocks: Block[]): { blocks: Block[]; before: boolean; af
   const end = take(start);
   return { blocks: blocks.slice(start, end), before: start > 0, after: end < blocks.length };
 }
+
+/** The opening of an answer, cut between words, for a place with room for a few lines. */
+export function shorten(blocks: readonly Block[], most: number): Block[] {
+  const short: Block[] = [];
+  let left = most;
+  for (const { kind, parts } of blocks) {
+    const kept: Part[] = [];
+    for (const part of parts) {
+      if (part.text.length <= left) {
+        kept.push(part);
+        left -= part.text.length;
+        continue;
+      }
+      // A name that was cut in half would carry a mark it has not earned.
+      const whole = part.mark ? "" : part.text.slice(0, left).replace(/\s*\S*$/, "");
+      const words = whole.replace(/[^\p{L}\p{N})]+$/u, "");
+      kept.push({ ...part, text: `${words}…`, mark: undefined });
+      return [...short, { kind, parts: kept }];
+    }
+    short.push({ kind, parts: kept });
+  }
+  return short;
+}

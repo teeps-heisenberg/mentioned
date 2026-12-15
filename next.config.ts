@@ -36,6 +36,8 @@ const securityHeaders = [
 
 const nextConfig: NextConfig = {
   poweredByHeader: false,
+  // The badge in the corner of the demo looks like part of the product. Errors still show.
+  devIndicators: false,
   // The rules for coding agents live in CLAUDE.md, so Next.js should not write an AGENTS.md.
   agentRules: false,
   experimental: { agentUpgrade: false },

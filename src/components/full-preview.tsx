@@ -1,49 +1,58 @@
-import { AnswerMap, type Cell, type MapRow } from "./answer-map";
+import Link from "next/link";
+import { mapRows } from "@/lib/answer-map";
+import { MODEL_LABEL } from "@/lib/report-view";
+import { numberWord } from "@/lib/words";
+import { sampleName, sampleReport } from "@/server/sample";
+import { AnswerMap } from "./answer-map";
 
-/** y = mentioned, n = others were named. Invented, like the rest of the example. */
-const INVENTED = [
-  { name: "ChatGPT", marks: "nynynnnnynnnnnynnnnn" },
-  { name: "Claude", marks: "nyyynnynynnynnynnynn" },
-  { name: "Gemini", marks: "nynnnnnnynnynnnnnynn" },
-];
+const FIXES_SHOWN = 3;
 
-const rows: MapRow[] = INVENTED.map(({ name, marks }) => {
-  const cells: Cell[] = [...marks].map((mark) => ({ state: mark === "y" ? "you" : "instead" }));
-  return {
-    name,
-    cells,
-    count: `${cells.filter(({ state }) => state === "you").length} of ${cells.length}`,
-  };
-});
-const answers = rows.flatMap(({ cells }) => cells);
-const leftOut = answers.filter(({ state }) => state === "instead").length;
-
-/** What paying adds, shown on the same invented business and with the parts of a real report. */
+/** What paying adds, from the same real report, with a way to read all of it before buying. */
 export function FullPreview() {
+  const { questions, score, fixes } = sampleReport;
+  const leftOut = score ? score.answeredCount - score.mentionedCount : 0;
+  const rows = mapRows(questions, ["chatgpt", "claude", "gemini"], questions.length).map(
+    ({ model, cells, mentioned, answered }) => ({
+      name: MODEL_LABEL[model],
+      cells: cells.map(({ state }) => ({ state })),
+      count: `${mentioned} of ${answered}`,
+    }),
+  );
   return (
     <section className="page py-24 lg:py-32" aria-labelledby="full-preview-title">
-      <h2 id="full-preview-title" className="max-w-[20em] text-title font-extrabold">
-        The full report asks all three, then says what to fix first.
-      </h2>
-      <p className="mt-6 max-w-[40em] text-quiet">
-        Still the invented <strong className="font-semibold text-text">Tidemark</strong>, now with
-        20 questions on each assistant. Each mark is one answer.
-      </p>
-      <div className="mt-8">
-        <AnswerMap rows={rows} />
-      </div>
-      <div className="mt-12 grid gap-x-12 gap-y-4 border-y border-line py-8 lg:grid-cols-12 lg:py-10">
-        <div className="lg:col-span-8">
-          <h3 className="text-lead font-bold">Write a page that compares you with Matday</h3>
-          <p className="mt-2 max-w-[40em]">
-            Use the question people ask as its heading and answer it in the first paragraph. Say
-            honestly when Matday is the better choice, and when you are.
-          </p>
-        </div>
-        <p className="text-small font-semibold lg:col-span-4 lg:pt-2">
-          About 12 of the {leftOut} answers that left you out
+      <div className="grid gap-x-12 gap-y-6 lg:grid-cols-12 lg:items-end">
+        <h2 id="full-preview-title" className="text-title font-extrabold lg:col-span-7">
+          The full report asks all three, then says what to fix first.
+        </h2>
+        <p className="max-w-[36em] lg:col-span-5">
+          The same {questions.length} questions to ChatGPT, Claude and Gemini. Each mark is one
+          answer about {sampleName}. The three do not agree, so being in one is not being in all.
         </p>
       </div>
+      <div className="mt-10 lg:mt-14">
+        <AnswerMap rows={rows} who={sampleName} drawn />
+      </div>
+      <div className="mt-12 grid gap-x-12 border-t border-line lg:mt-16 lg:grid-cols-12">
+        <h3 className="pt-6 text-lead leading-snug font-bold lg:col-span-4">
+          The first three of the {numberWord(fixes?.length ?? 0)} fixes it got
+        </h3>
+        <ol className="lg:col-span-8">
+          {fixes?.slice(0, FIXES_SHOWN).map(({ title, answers }) => (
+            <li
+              key={title}
+              className="grid gap-x-12 gap-y-1 border-b border-line py-6 sm:grid-cols-[1fr_auto]"
+            >
+              <span className="text-lead leading-snug font-semibold">{title}</span>
+              <span className="text-small text-quiet sm:pt-1.5">
+                About {answers} of the {leftOut} answers that left it out
+              </span>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <Link href="/example" className="button mt-10">
+        Read this whole report
+      </Link>
     </section>
   );
 }

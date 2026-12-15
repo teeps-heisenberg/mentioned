@@ -87,7 +87,7 @@ export function CheckForm({ onYou = false, id: givenId }: { onYou?: boolean; id?
               }}
               aria-invalid={error ? true : undefined}
               aria-describedby={error ? `${id}-error` : undefined}
-              className={`absolute inset-0 w-full bg-transparent px-[0.06em] tracking-[inherit] caret-instead outline-none ${
+              className={`absolute inset-0 w-full scroll-mt-[40vh] bg-transparent px-[0.06em] tracking-[inherit] caret-instead outline-none ${
                 typed ? "text-on-you" : ""
               } ${quiet}`}
             />
