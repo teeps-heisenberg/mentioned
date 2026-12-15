@@ -49,7 +49,7 @@ export function Leaderboard({
               scope="col"
               className="w-full pr-3 pb-3 font-normal text-quiet max-sm:col-span-4 max-sm:pb-1"
             >
-              Named in
+              Business
             </th>
             {models.map((model) => (
               <Head

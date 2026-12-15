@@ -67,5 +67,12 @@ export function Confirming({ slow, onLeave }: { slow: boolean; onLeave: () => vo
   );
 }
 
-export const TEST_CARD =
-  "This is a test checkout, so no money moves: use card 4242 4242 4242 4242, any future date and any three digits.";
+export function TestCard() {
+  return (
+    <>
+      This is a test checkout, so no money moves: use card{" "}
+      <span className="whitespace-nowrap tabular-nums">4242 4242 4242 4242</span>, any future date
+      and any three digits.
+    </>
+  );
+}

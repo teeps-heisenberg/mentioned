@@ -29,7 +29,7 @@ export function ShareButton({ title, full }: { title: string; full: boolean }) {
   }
 
   return (
-    <div className="flex flex-wrap items-center gap-x-6">
+    <div className="no-print flex flex-wrap items-center gap-x-6">
       <button type="button" className="link min-h-11 font-semibold" onClick={share}>
         Share this report
       </button>

@@ -1,10 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { changeWords, shareOf } from "./trend";
+import { changeWords, checkDates, shareOf } from "./trend";
 
 const check = (mentionedCount: number, answeredCount = 60) => ({
   startedAt: "2026-12-13T10:00:00Z",
   mentionedCount,
   answeredCount,
+});
+
+describe("checkDates", () => {
+  it("adds the time only where two checks share a day", () => {
+    const at = (startedAt: string) => ({ ...check(1), startedAt });
+    expect(
+      checkDates([
+        at("2026-12-07T10:00:00Z"),
+        at("2026-12-14T09:05:00Z"),
+        at("2026-12-14T21:30:00Z"),
+      ]),
+    ).toEqual(["7 December 2026", "14 December 2026, 09:05 UTC", "14 December 2026, 21:30 UTC"]);
+  });
 });
 
 describe("changeWords", () => {

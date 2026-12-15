@@ -12,10 +12,12 @@ export type Reader = { names: readonly string[]; domain: string | null };
 
 /** One question with what the assistant said and, in the margin, what that means for you. */
 export function Exchange({
+  id,
   question,
   answer,
   you,
 }: {
+  id: string;
   question: string;
   answer: AnswerView;
   you: Reader;
@@ -23,7 +25,10 @@ export function Exchange({
   // Marks are drawn only on an answer that landed while the reader was watching.
   const [wasPending] = useState(answer.status === "pending");
   return (
-    <article className="grid gap-x-12 gap-y-4 border-t border-line py-8 lg:grid-cols-12 lg:py-10">
+    <article
+      id={id}
+      className="grid scroll-mt-4 gap-x-12 gap-y-4 border-t border-line py-8 lg:grid-cols-12 lg:py-10"
+    >
       <div className="min-w-0 lg:col-span-8">
         <h3 className="font-semibold">{question}</h3>
         {answer.status === "ok" && answer.text ? (
@@ -83,22 +88,19 @@ function Answer({
   );
 }
 
-/** The whole answer, closed until asked for. */
+/** The whole answer and the pages behind it. */
 export function FullAnswer({ answer, text, you }: { answer: AnswerView; text: string; you: Reader }) {
   const blocks = useMemo(
     () => markUp(text, you, answer.competitors),
     [text, you, answer.competitors],
   );
   return (
-    <details>
-      <summary className="link flex min-h-11 w-fit cursor-pointer list-none items-center font-semibold [&::-webkit-details-marker]:hidden">
-        Read the answer
-      </summary>
-      <div className="mt-1 max-w-[38em] font-answer text-lead [overflow-wrap:anywhere]">
+    <>
+      <div className="max-w-[38em] font-answer text-lead [overflow-wrap:anywhere]">
         <Blocks blocks={blocks} drawn={false} />
       </div>
       {answer.sources.length > 0 ? <Sources sources={answer.sources} /> : null}
-    </details>
+    </>
   );
 }
 
@@ -184,8 +186,7 @@ function Waiting() {
   );
 }
 
-/** `marked` puts the highlighter on a mention, for where many verdicts are read at a glance. */
-export function Verdict({ answer, marked = false }: { answer: AnswerView; marked?: boolean }) {
+export function Verdict({ answer }: { answer: AnswerView }) {
   const label = MODEL_LABEL[answer.model];
   if (answer.status === "pending") {
     return <p className="text-lead font-bold text-quiet">Asking {label}</p>;
@@ -200,34 +201,70 @@ export function Verdict({ answer, marked = false }: { answer: AnswerView; marked
       </>
     );
   }
-  const { mentioned, position, competitors } = answer;
-  if (!mentioned) {
+  if (!answer.mentioned) {
     return (
       <>
         <p className="text-lead font-bold">{label} did not mention you.</p>
-        <p className="text-quiet">
-          {competitors.length === 0
-            ? "It did not name any business."
-            : `It named ${listNames(competitors, 3)} instead.`}
-        </p>
+        <p className="text-quiet">{whoElse(answer)}</p>
       </>
     );
   }
-  const before = competitors.slice(0, (position ?? 1) - 1);
-  const alone = competitors.length === 0;
-  const mention = `mentioned you${before.length === 0 ? (alone ? "" : " first") : ` ${ordinal(position ?? 1)}`}`;
   return (
     <>
       <p className="text-lead font-bold">
-        {label} {marked ? <You>{mention}</You> : mention}.
+        {label} mentioned you{place(answer)}.
       </p>
-      <p className="text-quiet">
-        {alone
-          ? "It named nobody else."
-          : before.length > 0
-            ? `It named ${listNames(before, 3)} before you.`
-            : `It named ${listNames(competitors, 3)} after you.`}
-      </p>
+      <p className="text-quiet">{whoElse(answer)}</p>
     </>
   );
+}
+
+/**
+ * The same verdict where sixty are read at a glance: the good news is highlighted and the rest is
+ * plain, so a reader finds their own name without reading every line.
+ */
+export function ShortVerdict({ answer }: { answer: AnswerView }) {
+  return (
+    <>
+      <p className="font-semibold">{MODEL_LABEL[answer.model]}</p>
+      <p className="mt-1">
+        {answer.status === "pending" ? (
+          <span className="text-quiet">Asking</span>
+        ) : answer.status === "error" ? (
+          <Unchecked>Could not check</Unchecked>
+        ) : answer.mentioned ? (
+          <span className="font-semibold">
+            <You>Mentioned you{place(answer)}</You>
+          </span>
+        ) : (
+          "Did not mention you"
+        )}
+      </p>
+      {answer.status === "ok" ? (
+        <p className="mt-1 text-small text-quiet">{whoElse(answer)}</p>
+      ) : null}
+    </>
+  );
+}
+
+function namedBefore({ competitors, position }: AnswerView) {
+  return competitors.slice(0, (position ?? 1) - 1);
+}
+
+/** " third" among the names in an answer, or nothing when it named nobody else. */
+function place(answer: AnswerView): string {
+  if (answer.competitors.length === 0) return "";
+  return namedBefore(answer).length === 0 ? " first" : ` ${ordinal(answer.position ?? 1)}`;
+}
+
+function whoElse(answer: AnswerView): string {
+  const { mentioned, competitors } = answer;
+  if (competitors.length === 0) {
+    return mentioned ? "It named nobody else." : "It did not name any business.";
+  }
+  if (!mentioned) return `It named ${listNames(competitors, 3)} instead.`;
+  const before = namedBefore(answer);
+  return before.length > 0
+    ? `It named ${listNames(before, 3)} before you.`
+    : `It named ${listNames(competitors, 3)} after you.`;
 }

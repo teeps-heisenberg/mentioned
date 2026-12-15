@@ -1,8 +1,24 @@
 import type { Check } from "./report-view";
+import { longDate } from "./words";
 
 /** How much of what could be checked mentioned the reader, from 0 to 1. */
 export function shareOf({ mentionedCount, answeredCount }: Check): number {
   return answeredCount === 0 ? 0 : mentionedCount / answeredCount;
+}
+
+/** The day of each check, with the time as well where two were on the same day. */
+export function checkDates(checks: readonly Check[]): string[] {
+  const days = checks.map(({ startedAt }) => longDate(startedAt));
+  const time = new Intl.DateTimeFormat("en-GB", {
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZone: "UTC",
+  });
+  return checks.map(({ startedAt }, index) => {
+    const day = days[index] ?? "";
+    const alone = days.indexOf(day) === days.lastIndexOf(day);
+    return alone ? day : `${day}, ${time.format(new Date(startedAt))} UTC`;
+  });
 }
 
 /** One or two failed answers do not matter. A whole assistant missing does. */

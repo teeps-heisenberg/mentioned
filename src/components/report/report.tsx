@@ -3,8 +3,10 @@
 import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
+import { AnswerMap } from "@/components/answer-map";
 import { Unchecked, You } from "@/components/marks";
 import { track, trackWait } from "@/lib/analytics";
+import { mapRows } from "@/lib/answer-map";
 import { postJson } from "@/lib/api-client";
 import { brandVariants } from "@/lib/brand";
 import {
@@ -17,14 +19,15 @@ import {
 import { teaserFacts } from "@/lib/teasers";
 import type { Product } from "@/lib/entitlement-rules";
 import { listNames, longDate, numberWord } from "@/lib/words";
-import { Exchange } from "./answer";
-import { Compared } from "./compared";
+import { Exchange, OutsideLink } from "./answer";
+import { Contents } from "./contents";
 import { DescribeForm, type Description } from "./describe-form";
 import { FixList } from "./fix-list";
 import { Leaderboard } from "./leaderboard";
 import { NamedList } from "./named-list";
-import { Paywall } from "./paywall";
+import { Paywall, PaywallAgain } from "./paywall";
 import { PrivateLink } from "./private-link";
+import { Questions } from "./questions";
 import { ShareButton } from "./share-button";
 import { PaymentLate, Tracker, TrackerOffer } from "./tracker";
 import { usePurchase, type Returned } from "./use-purchase";
@@ -84,6 +87,21 @@ export function Report({
     track("score_viewed", { mentioned: score.mentionedCount, answered: score.answeredCount });
   }, [status, score, view.startedAt, view.full]);
 
+  // They may be in another tab by now, so this tab says when there is something to read.
+  const wasDone = useRef(status === "done");
+  useEffect(() => {
+    if (status !== "done" || wasDone.current) return;
+    wasDone.current = true;
+    if (!document.hidden) return;
+    const { title } = document;
+    document.title = `Ready: ${title}`;
+    const back = () => {
+      document.title = title;
+    };
+    document.addEventListener("visibilitychange", back, { once: true });
+    return () => document.removeEventListener("visibilitychange", back);
+  }, [status]);
+
   async function restart(description: Description | null): Promise<string | null> {
     const result = await postJson(
       `/api/audits/${view.publicId}/restart`,
@@ -98,8 +116,13 @@ export function Report({
   }
 
   const unchecked = questions.some(({ answers }) => answers.some((one) => one.status === "error"));
+  const canBuy = status === "done" && score !== null && !view.isSample && !access.report;
   const named = score ? (
-    <section className="bg-paper-sunk" aria-labelledby="named-title">
+    <section
+      id="named"
+      className="scroll-mt-12 bg-paper-sunk"
+      aria-labelledby="named-title"
+    >
       <div className="page grid gap-x-12 gap-y-16 py-24 lg:grid-cols-12 lg:py-32">
         <div className="lg:col-span-8">
           <h2 id="named-title" className="text-title font-extrabold">
@@ -111,7 +134,7 @@ export function Report({
             <NamedList score={score} you={name} />
           )}
         </div>
-        <Looked sources={score.topSources} full={view.full} />
+        <Looked sources={score.topSources} full={view.full} own={view.domain} />
       </div>
     </section>
   ) : null;
@@ -125,15 +148,15 @@ export function Report({
         <div className="mt-6 max-w-[40em] text-lead" aria-live="polite">
           <Progress view={view} />
         </div>
+        {status === "failed" ? null : <Marks view={view} />}
         {lost ? <Lost onRetry={reconnect} /> : null}
         {status === "failed" ? (
           <Failed view={view} restart={restart} />
         ) : profile ? (
           <Business key={view.startedAt} view={view} restart={restart} />
         ) : null}
-        {view.full && score ? <PerAssistant score={score} /> : null}
         {view.full && status === "done" && view.canRetry && unchecked ? (
-          <Again label="Ask again what failed" restart={restart} />
+          <Again label="Ask again what failed" restart={restart} quiet />
         ) : null}
         {status === "done" ? (
           <ShareButton title={`${name} in ChatGPT's answers`} full={view.full} />
@@ -143,6 +166,17 @@ export function Report({
         ) : null}
         {access.subscription === "past_due" ? <PaymentLate publicId={view.publicId} /> : null}
       </section>
+
+      {view.full && status === "done" && score ? (
+        <Contents
+          sections={[
+            ...(view.tracker?.checks.length ? [{ id: "count", label: "Count" }] : []),
+            { id: "fixes", label: "Fixes" },
+            { id: "named", label: "Named" },
+            { id: "questions", label: "Questions" },
+          ]}
+        />
+      ) : null}
 
       {view.tracker ? (
         <Tracker
@@ -156,7 +190,7 @@ export function Report({
         />
       ) : null}
 
-      {status === "done" && score && !view.isSample && !access.report ? (
+      {canBuy && score ? (
         <Paywall
           publicId={view.publicId}
           facts={teaserFacts(score, questions.flatMap(({ answers }) => answers), view.domain)}
@@ -167,12 +201,17 @@ export function Report({
       ) : null}
 
       {view.full && status === "done" && score ? (
-        <section className="page py-14 lg:py-20" aria-labelledby="fix-title">
+        <section
+          id="fixes"
+          className="page scroll-mt-12 py-14 lg:py-20"
+          aria-labelledby="fix-title"
+        >
           <h2 id="fix-title" className="text-title font-extrabold">
             What to fix first
           </h2>
           {view.fixes ? (
             <FixList
+              name={name}
               fixes={view.fixes}
               questions={questions}
               leftOut={score.answeredCount - score.mentionedCount}
@@ -195,17 +234,17 @@ export function Report({
       {view.full ? named : null}
 
       {view.full && questions.length > 0 ? (
-        <section className="page py-10 lg:py-14" aria-label="The questions and answers">
-          {questions.map((question) => (
-            <Compared key={question.id} question={question} you={you} />
-          ))}
-        </section>
+        <Questions questions={questions} you={you} finished={status === "done"} />
       ) : questions.length > 0 && status !== "failed" ? (
-        <section className="page py-10 lg:py-14" aria-label="The questions and answers">
+        <section className="page py-14 lg:py-20" aria-labelledby="questions-title">
+          <h2 id="questions-title" className="mb-8 text-title font-extrabold">
+            What we asked ChatGPT
+          </h2>
           {questions.flatMap((question) =>
             question.answers.map((answer) => (
               <Exchange
                 key={`${question.id}${answer.model}`}
+                id={`question-${question.position}`}
                 question={question.text}
                 answer={answer}
                 you={you}
@@ -216,6 +255,10 @@ export function Report({
       ) : null}
 
       {view.full ? null : named}
+
+      {canBuy && step !== "confirming" && step !== "slow" ? (
+        <PaywallAgain publicId={view.publicId} />
+      ) : null}
 
       {status === "done" ? <Method view={view} /> : null}
     </main>
@@ -261,10 +304,7 @@ function Headline({ view }: { view: ReportView }): ReactNode {
       `Not mentioned in any of ${answeredCount} answers`
     ) : (
       <>
-        Mentioned in{" "}
-        <You>
-          {mentionedCount} of {answeredCount} answers
-        </You>
+        Mentioned in <Count of={answeredCount}>{mentionedCount}</Count> answers
       </>
     );
   }
@@ -275,11 +315,19 @@ function Headline({ view }: { view: ReportView }): ReactNode {
   }
   return (
     <>
-      ChatGPT mentioned you in{" "}
-      <You>
-        {mentionedCount} of {answeredCount} answers
-      </You>
+      ChatGPT mentioned you in <Count of={answeredCount}>{mentionedCount}</Count> answers
     </>
+  );
+}
+
+/** "17 of 60" is one thing, so it never breaks over two lines. */
+function Count({ children, of }: { children: number; of: number }) {
+  return (
+    <span className="whitespace-nowrap">
+      <You>
+        {children} of {of}
+      </You>
+    </span>
   );
 }
 
@@ -318,26 +366,33 @@ function Progress({ view }: { view: ReportView }): ReactNode {
 
 const ASSISTANTS: AnswerView["model"][] = ["chatgpt", "claude", "gemini"];
 
-/** The same count for each assistant on its own. */
-function PerAssistant({ score }: { score: NonNullable<ReportView["score"]> }) {
+/** Every answer as one mark. It has its full size from the first second, so nothing moves. */
+function Marks({ view }: { view: ReportView }) {
+  const { full, status, questions } = view;
+  const rows = mapRows(questions, full ? ASSISTANTS : ["chatgpt"], full ? 20 : 5);
   return (
-    <dl className="mt-8 mb-4 max-w-[28em] border-b border-line">
-      {ASSISTANTS.map((model) => {
-        const count = score.perModel[model];
-        return (
-          <div key={model} className="flex justify-between gap-6 border-t border-line py-3">
-            <dt>{MODEL_LABEL[model]}</dt>
-            <dd className="font-bold tabular-nums">
-              {count?.answered ? (
-                `${count.mentioned} of ${count.answered}`
-              ) : (
-                <Unchecked>Could not check</Unchecked>
-              )}
-            </dd>
-          </div>
-        );
-      })}
-    </dl>
+    <div className={`mt-6 ${full ? "" : "max-w-[40rem]"}`}>
+      <AnswerMap
+        rows={rows.map(({ model, cells, mentioned, answered, settled }) => ({
+          name: MODEL_LABEL[model],
+          cells: cells.map(({ state, position, text }) => ({
+            state,
+            question: `${MODEL_LABEL[model]}: ${text}`,
+            href: status === "done" && position !== null ? `#question-${position}` : undefined,
+          })),
+          count:
+            answered > 0 ? (
+              `${mentioned} of ${answered}`
+            ) : settled ? (
+              <Unchecked>Could not check</Unchecked>
+            ) : (
+              <span className="font-normal text-quiet">
+                {status === "running" ? "asking" : "waiting"}
+              </span>
+            ),
+        }))}
+      />
+    </div>
   );
 }
 
@@ -353,19 +408,19 @@ function Business({ view, restart }: { view: ReportView; restart: Restart }) {
   }`;
   return (
     <div className="mt-4">
-      <p className="max-w-[40em]">
-        We think {profile.name} is {description}.
+      <p className="max-w-[40em] text-quiet">
+        We think {profile.name} is {description}.{" "}
+        {view.canDescribe ? (
+          <button
+            type="button"
+            className="no-print link -my-2 py-2 font-semibold text-text"
+            aria-expanded={fixing}
+            onClick={() => setFixing(!fixing)}
+          >
+            {fixing ? "Leave it as it is" : "Not right? Fix it"}
+          </button>
+        ) : null}
       </p>
-      {view.canDescribe ? (
-        <button
-          type="button"
-          className="link min-h-11 font-semibold"
-          aria-expanded={fixing}
-          onClick={() => setFixing(!fixing)}
-        >
-          {fixing ? "Leave it as it is" : "Not right? Fix it"}
-        </button>
-      ) : null}
       {fixing ? (
         <div className="mt-6">
           <p className="mb-6 max-w-[40em] text-quiet">
@@ -405,14 +460,23 @@ function Failed({ view, restart }: { view: ReportView; restart: Restart }) {
   return <Again label="Try again" restart={restart} />;
 }
 
-function Again({ label, restart }: { label: string; restart: Restart }) {
+/** `quiet` is for a report that is already good enough to read. */
+function Again({
+  label,
+  restart,
+  quiet = false,
+}: {
+  label: string;
+  restart: Restart;
+  quiet?: boolean;
+}) {
   const [problem, setProblem] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
   return (
-    <div className="mt-8">
+    <div className={quiet ? "" : "mt-8"}>
       <button
         type="button"
-        className="button"
+        className={quiet ? "no-print link min-h-11 font-semibold" : "button"}
         disabled={pending}
         aria-busy={pending}
         onClick={async () => {
@@ -423,7 +487,10 @@ function Again({ label, restart }: { label: string; restart: Restart }) {
       >
         {pending ? "Starting" : label}
       </button>
-      <p role="alert" className="min-h-8 pt-2 text-small font-semibold text-instead">
+      <p
+        role="alert"
+        className={`text-small font-semibold text-instead ${quiet ? "" : "min-h-8 pt-2"}`}
+      >
         {problem}
       </p>
     </div>
@@ -446,9 +513,11 @@ function Lost({ onRetry }: { onRetry: () => void }) {
 function Looked({
   sources,
   full,
+  own,
 }: {
   sources: NonNullable<ReportView["score"]>["topSources"];
   full: boolean;
+  own: string | null;
 }) {
   if (sources.length === 0) return null;
   return (
@@ -457,7 +526,11 @@ function Looked({
       <ul className="mt-4">
         {sources.slice(0, 8).map(({ domain, answers }) => (
           <li key={domain} className="flex justify-between gap-4 border-t border-line py-3">
-            <span className="min-w-0 [overflow-wrap:anywhere]">{domain}</span>
+            <span className="min-w-0 [overflow-wrap:anywhere]">
+              <OutsideLink href={`https://${domain}`}>
+                {domain === own ? <You>{domain}</You> : domain}
+              </OutsideLink>
+            </span>
             <span className="shrink-0 text-quiet">
               {answers} {answers === 1 ? "answer" : "answers"}
             </span>
@@ -488,9 +561,6 @@ function Method({ view }: { view: ReportView }) {
         {view.full && !view.recheck ? "The first five ChatGPT answers come from the free report. " : ""}
         Answers change from day to day.
       </p>
-      <Link href="/" className="link mt-6 inline-flex min-h-11 items-center font-semibold">
-        Check another website
-      </Link>
     </section>
   );
 }

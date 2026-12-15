@@ -7,7 +7,7 @@ export function listNames(names: readonly string[], atMost: number): string {
   return shown.length > 0 ? `${shown.join(", ")} and ${last}` : (last ?? "");
 }
 
-const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth"];
+const ORDINALS = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 
 export function ordinal(position: number): string {
   return ORDINALS[position - 1] ?? `at number ${position}`;

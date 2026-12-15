@@ -5,9 +5,9 @@ import { z } from "zod";
 import { postJson } from "@/lib/api-client";
 import { PRICE } from "@/lib/products";
 import type { Access, Check, ReportView } from "@/lib/report-view";
-import { changeWords, shareOf } from "@/lib/trend";
+import { changeWords, checkDates, shareOf } from "@/lib/trend";
 import { longDate } from "@/lib/words";
-import { Confirming, Problem, TEST_CARD, useStripePage } from "./buy";
+import { Confirming, Problem, TestCard, useStripePage } from "./buy";
 import type { PurchaseStep } from "./use-purchase";
 
 type Tracked = NonNullable<ReportView["tracker"]>;
@@ -42,7 +42,12 @@ export function Tracker({
   const change = changeWords(checks);
   const last = ending && new Date(ending.at);
   return (
-    <section ref={section} id="count" className="bg-paper-sunk" aria-labelledby="count-title">
+    <section
+      ref={section}
+      id="count"
+      className="scroll-mt-12 bg-paper-sunk"
+      aria-labelledby="count-title"
+    >
       <div className="page grid gap-x-12 gap-y-10 py-16 lg:grid-cols-12 lg:py-20">
         <div className={change ? "lg:col-span-7" : "lg:col-span-8"}>
           <h2 id="count-title" className="text-title font-extrabold">
@@ -108,8 +113,10 @@ export function Tracker({
 /** One dot for each check, from none of the answers to all of them. The list beside it has every
  * value, so the drawing is left out for screen readers. */
 function Line({ checks }: { checks: readonly Check[] }) {
+  const dates = checkDates(checks);
   const dots = checks.map((check, index) => ({
     check,
+    date: dates[index] ?? "",
     x: (index / (checks.length - 1)) * 100,
     y: shareOf(check) * 100,
   }));
@@ -147,10 +154,11 @@ function Line({ checks }: { checks: readonly Check[] }) {
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          {dots.map(({ check, x, y }, index) => (
+          {dots.map(({ check, date, x, y }, index) => (
             <Dot
               key={check.startedAt}
               check={check}
+              date={date}
               x={x}
               y={y}
               named={index === 0 || index === dots.length - 1}
@@ -160,18 +168,24 @@ function Line({ checks }: { checks: readonly Check[] }) {
           ))}
         </div>
       </div>
+      <div className="col-start-2 mt-3 flex justify-between gap-x-6 text-quiet">
+        <span>{dates[0]}</span>
+        <span className="text-right">{dates.at(-1)}</span>
+      </div>
     </div>
   );
 }
 
 function Dot({
   check,
+  date,
   x,
   y,
   named,
   below,
 }: {
   check: Check;
+  date: string;
   x: number;
   y: number;
   named: boolean;
@@ -199,35 +213,52 @@ function Dot({
         <span className="font-bold tabular-nums">
           {check.mentionedCount} of {check.answeredCount}
         </span>{" "}
-        on {longDate(check.startedAt)}
+        on {date}
       </span>
     </div>
   );
 }
 
+/** Two months of weeks. A tracker that runs for a year has more than fifty. */
+const MOST_CHECKS = 8;
+
 function Every({ checks }: { checks: readonly Check[] }) {
+  const [all, setAll] = useState(false);
+  const dates = checkDates(checks);
+  const newest = checks.map((check, index) => ({ check, date: dates[index] })).toReversed();
   return (
-    <table className="w-full self-start text-left lg:col-span-5 lg:mt-3">
-      <caption className="pb-3 text-left text-lead font-bold">Every check</caption>
-      <thead className="sr-only">
-        <tr>
-          <th scope="col">Date</th>
-          <th scope="col">Answers that mentioned you</th>
-        </tr>
-      </thead>
-      <tbody>
-        {checks.toReversed().map((check) => (
-          <tr key={check.startedAt} className="border-t border-line">
-            <th scope="row" className="py-2 pr-4 font-normal">
-              {longDate(check.startedAt)}
-            </th>
-            <td className="py-2 text-right font-bold tabular-nums">
-              {check.mentionedCount} of {check.answeredCount}
-            </td>
+    <div className="lg:col-span-5 lg:mt-3">
+      <table className="w-full text-left">
+        <caption className="pb-3 text-left text-lead font-bold">Every check</caption>
+        <thead className="sr-only">
+          <tr>
+            <th scope="col">Date</th>
+            <th scope="col">Answers that mentioned you</th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {(all ? newest : newest.slice(0, MOST_CHECKS)).map(({ check, date }) => (
+            <tr key={check.startedAt} className="border-t border-line">
+              <th scope="row" className="py-2 pr-4 font-normal">
+                {date}
+              </th>
+              <td className="py-2 text-right font-bold whitespace-nowrap tabular-nums">
+                {check.mentionedCount} of {check.answeredCount}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {newest.length > MOST_CHECKS ? (
+        <button
+          type="button"
+          className="no-print link min-h-11 font-semibold"
+          onClick={() => setAll(!all)}
+        >
+          {all ? "Show fewer" : `Show all ${newest.length}`}
+        </button>
+      ) : null}
+    </div>
   );
 }
 
@@ -323,7 +354,7 @@ export function TrackerOffer({
   }, []);
 
   return (
-    <section ref={section} className="page pb-16 lg:pb-24" aria-labelledby="track-title">
+    <section ref={section} className="no-print page pb-16 lg:pb-24" aria-labelledby="track-title">
       <div className="border-t border-line pt-14 lg:pt-20">
         <h2 id="track-title" className="text-title font-extrabold">
           See if the fixes work
@@ -352,7 +383,9 @@ export function TrackerOffer({
                   No payment was taken.
                 </p>
               ) : null}
-              <p className="mt-4 max-w-[36em] text-quiet">Cancel any time. {TEST_CARD}</p>
+              <p className="mt-4 max-w-[36em] text-quiet">
+                Cancel any time. <TestCard />
+              </p>
             </>
           )}
         </div>

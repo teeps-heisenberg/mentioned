@@ -1,14 +1,18 @@
+import { fixesAsText } from "@/lib/fix-text";
 import type { Fix, QuestionView } from "@/lib/report-view";
 import { OutsideLink } from "./answer";
+import { CopyButton } from "./copy-button";
 
 const MOST_QUESTIONS = 3;
 
 /** What to do, with the reasons in the margin. Each reason leads to the answers it came from. */
 export function FixList({
+  name,
   fixes,
   questions,
   leftOut,
 }: {
+  name: string;
   fixes: readonly Fix[];
   questions: readonly QuestionView[];
   /** How many answers did not mention the reader. */
@@ -27,7 +31,12 @@ export function FixList({
         {leftOut === 1 ? "One answer" : `${leftOut} answers`} left you out. The fix that touches the
         most of them comes first.
       </p>
-      <ol className="mt-10">
+      <CopyButton
+        text={() => fixesAsText(name, fixes, questions)}
+        label="Copy this list"
+        copied="Copied. Paste it to whoever looks after your website."
+      />
+      <ol className="mt-8">
         {fixes.map((fix) => (
           <li
             key={fix.title}
