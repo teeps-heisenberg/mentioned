@@ -8,13 +8,15 @@ const FAST_MS = 1_500;
 const SLOW_MS = 5_000;
 const SLOW_AFTER_MS = 30_000;
 const GIVE_UP_AFTER_MS = 10 * 60_000;
+/** The event from Stripe is usually here before the buyer is. When it is not, our server asks Stripe. */
+const ASK_STRIPE_AFTER_MS = [4_000, 30_000];
 
 export type Returned = "success" | "cancelled" | null;
 export type PurchaseStep = "none" | "confirming" | "slow" | "cancelled" | "paid";
 
 /**
  * What the buyer sees after the payment page. Coming back proves nothing, so the page asks our
- * server until the payment itself has been confirmed there.
+ * server until Stripe itself has confirmed the payment there.
  */
 export function usePurchase(
   publicId: string,
@@ -42,9 +44,22 @@ export function usePurchase(
     if (!waiting) return;
     const started = Date.now();
     const stop = new AbortController();
+    const sessionId = new URLSearchParams(window.location.search).get("session_id");
+    const askAt = sessionId ? [...ASK_STRIPE_AFTER_MS] : [];
     let timer: ReturnType<typeof setTimeout>;
 
     async function look() {
+      if (askAt[0] !== undefined && Date.now() - started > askAt[0]) {
+        askAt.shift();
+        // Whatever comes of it, the next line finds out what we may open.
+        await fetch("/api/stripe/confirm", {
+          method: "POST",
+          headers: { "content-type": "application/json" },
+          body: JSON.stringify({ sessionId }),
+          signal: AbortSignal.any([stop.signal, AbortSignal.timeout(20_000)]),
+        }).catch(() => null);
+        if (stop.signal.aborted) return;
+      }
       const found = await fetch(`/api/audits/${publicId}/entitlement`, {
         signal: AbortSignal.any([stop.signal, AbortSignal.timeout(10_000)]),
       })

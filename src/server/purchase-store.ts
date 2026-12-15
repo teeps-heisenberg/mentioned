@@ -21,8 +21,22 @@ export async function getPurchases(call: CallFunction, publicId: string): Promis
   return purchasesSchema.parse(await call("get_purchases", { p_public_id: publicId }));
 }
 
+const recordsSchema = z.array(
+  z.object({
+    sessionId: z.string(),
+    subscriptionId: z.string().nullable(),
+    status: z.enum(["paid", "active", "past_due", "canceled"]),
+    endsAt: z.string().nullable(),
+  }),
+);
+
+/** What we believe about everything bought since then, and about every tracker that still runs. */
+export async function getPaymentRecords(call: CallFunction, since: Date) {
+  return recordsSchema.parse(await call("get_payment_records", { p_since: since.toISOString() }));
+}
+
 /**
- * Stores what a verified event means. The event and its effect are saved together, so an event
+ * Stores what Stripe told us. The event and its effect are saved together, so an event
  * that comes twice answers "duplicate" and changes nothing.
  */
 export async function applyChange(call: CallFunction, change: PaymentChange) {

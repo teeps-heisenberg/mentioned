@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createLocalDatabase } from "@/server/local-database";
 import { keyCookie, signKey } from "@/server/access";
 import { applyChange, getPurchases } from "@/server/purchase-store";
+import { testStripe } from "@/server/payments/test-stripe";
 import { hashDevice } from "@/server/visitor";
 import { POST as checkAgain } from "./audits/[publicId]/check/route";
 import { GET as daily } from "./cron/weekly/route";
@@ -199,7 +200,30 @@ describe("GET /api/cron/weekly", () => {
     expect(ran).not.toHaveBeenCalled();
   });
 
+  it("compares the payments with Stripe first, so nobody who left is checked", async () => {
+    const stripe = testStripe();
+    stripe.subscriptions.set(subscriptionId, { status: "canceled" });
+    services.current.payments = stripe.payments;
+    await local.db.exec("update public.audits set next_run_at = now()");
+    expect(await (await visit(`Bearer ${CRON}`)).json()).toEqual({ checked: 0 });
+    expect(await getPurchases(local.call, PUBLIC_ID)).toMatchObject([{ status: "canceled" }]);
+  });
+
+  it("still runs the checks when the payments cannot be compared", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    Object.defineProperty(services.current, "payments", {
+      get: () => {
+        throw new Error("No Stripe key");
+      },
+    });
+    await local.db.exec("update public.audits set next_run_at = now()");
+    expect(await (await visit(`Bearer ${CRON}`)).json()).toEqual({ checked: 1 });
+  });
+
   it("runs what is due, and nothing when nothing is", async () => {
+    const stripe = testStripe();
+    stripe.subscriptions.set(subscriptionId, { status: "active" });
+    services.current.payments = stripe.payments;
     expect(await (await visit(`Bearer ${CRON}`)).json()).toEqual({ checked: 0 });
     await local.db.exec("update public.audits set next_run_at = now()");
     expect(await (await visit(`Bearer ${CRON}`)).json()).toEqual({ checked: 1 });

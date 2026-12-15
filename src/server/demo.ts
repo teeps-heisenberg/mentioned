@@ -218,6 +218,12 @@ function demoPayments({ call, db }: Awaited<ReturnType<typeof createLocalDatabas
     async readChange() {
       throw new AppError("payment_unverified", "The demo takes no payment events.");
     },
+    // There is no Stripe here to ask or to compare with.
+    readPurchase: async () => null,
+    async *purchasesSince() {},
+    async readSubscription() {
+      throw new AppError("not_found", "The demo has no subscriptions at Stripe.");
+    },
   };
 }
 

@@ -11,5 +11,8 @@ export default defineConfig({
   },
   test: {
     include: ["src/**/*.test.ts"],
+    // Many tests start their own Postgres, which takes seconds when the machine is busy.
+    testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

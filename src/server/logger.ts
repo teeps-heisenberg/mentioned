@@ -18,6 +18,8 @@ type LogFields = {
   costUsd?: number;
   attempt?: number;
   count?: number;
+  /** Payment records that were not the same as Stripe's. */
+  corrected?: number;
   names?: string[];
   /** The kind of payment event and what became of it. */
   payment?: { type: string; status: string; result: string };

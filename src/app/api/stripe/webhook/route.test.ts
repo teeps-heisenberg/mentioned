@@ -1,10 +1,9 @@
-import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { entitlementFor } from "@/lib/entitlement-rules";
 import type { CallFunction } from "@/server/database";
 import { createLocalDatabase } from "@/server/local-database";
-import { createStripePayments } from "@/server/payments/stripe";
-import { signed, TEST_SECRETS } from "@/server/payments/test-events";
+import { signed } from "@/server/payments/test-events";
+import { testStripe } from "@/server/payments/test-stripe";
 import { getPurchases } from "@/server/purchase-store";
 import { POST } from "./route";
 
@@ -18,7 +17,7 @@ vi.mock("@/server/analytics", () => ({ countLater: counted }));
 
 let call: CallFunction;
 let auditId: string;
-let subscriptionNow: string;
+let stripe: ReturnType<typeof testStripe>;
 
 beforeEach(async () => {
   counted.mockClear();
@@ -39,16 +38,8 @@ beforeEach(async () => {
   });
   const found = await local.db.query<{ id: string }>("select id from public.audits");
   auditId = found.rows[0]!.id;
-  subscriptionNow = "active";
-  const stripe = async () =>
-    Response.json({ id: "sub_1", status: subscriptionNow, items: { data: [{ current_period_end: 1_800_000_000 }] } });
-  services.current = {
-    call,
-    payments: createStripePayments(
-      { ...TEST_SECRETS, prices: { report: "r", tracker: "t" }, siteUrl: "https://mentioned.test" },
-      Stripe.createFetchHttpClient(stripe as typeof fetch),
-    ),
-  };
+  stripe = testStripe();
+  services.current = { call, payments: stripe.payments };
 });
 
 const send = ({ body, signature }: { body: string; signature: string }) =>
@@ -61,16 +52,7 @@ const send = ({ body, signature }: { body: string; signature: string }) =>
     { params: Promise.resolve({}) },
   );
 
-const paid = (more: Record<string, unknown> = {}, product = "report") => ({
-  id: "cs_1",
-  mode: "payment",
-  payment_status: "paid",
-  customer: "cus_1",
-  customer_details: { email: "buyer@example.com" },
-  subscription: null,
-  metadata: { audit_id: auditId, product, device_hash: "buyer", visit_id: "visit-1" },
-  ...more,
-});
+const paid = (more: { payment_status?: string } = {}) => stripe.buy(auditId, "report", more);
 
 async function access(deviceHash: string) {
   return entitlementFor(await getPurchases(call, PUBLIC_ID), { deviceHash, linkPurchaseId: null });
@@ -107,24 +89,54 @@ describe("POST /api/stripe/webhook", () => {
   });
 
   it("takes the tracker away when the subscription ends", async () => {
-    const start = paid({ mode: "subscription", subscription: "sub_1" }, "tracker");
+    const start = stripe.buy(auditId, "tracker");
     await send(signed("checkout.session.completed", start));
     expect(await access("buyer")).toEqual({ report: true, tracker: true });
-    subscriptionNow = "canceled";
+    stripe.subscriptions.set("sub_1", { status: "canceled" });
     await send(signed("customer.subscription.deleted", { id: "sub_1", status: "canceled" }));
     expect(await access("buyer")).toEqual({ report: false, tracker: false });
   });
 
   it("does not bring a canceled subscription back when an old event arrives late", async () => {
-    const start = paid({ mode: "subscription", subscription: "sub_1" }, "tracker");
+    const start = stripe.buy(auditId, "tracker");
     await send(signed("checkout.session.completed", start));
-    subscriptionNow = "canceled";
+    stripe.subscriptions.set("sub_1", { status: "canceled" });
     await send(signed("customer.subscription.deleted", { id: "sub_1", status: "canceled" }));
     await send(signed("customer.subscription.updated", { id: "sub_1", status: "active" }));
     expect((await access("buyer")).tracker).toBe(false);
   });
 
+  it("closes the report when the buyer got all the money back, and lets them buy it again", async () => {
+    const session = paid();
+    await send(signed("checkout.session.completed", session));
+    await send(signed("charge.refunded", { payment_intent: session.payment_intent }));
+    expect((await access("buyer")).report).toBe(true);
+
+    stripe.refunded.add("pi_1");
+    await send(signed("charge.refunded", { payment_intent: session.payment_intent }));
+    expect((await access("buyer")).report).toBe(false);
+    // The first event once more, as Stripe may do for days, does not open it again.
+    await send(signed("checkout.session.completed", session));
+    expect((await access("buyer")).report).toBe(false);
+    expect(counted).toHaveBeenCalledTimes(1);
+
+    await send(signed("checkout.session.completed", paid()));
+    expect((await access("buyer")).report).toBe(true);
+  });
+
+  it("answers with an error when Stripe cannot be asked, so the event comes again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const session = paid();
+    stripe.state.isDown = true;
+    const event = signed("checkout.session.completed", session);
+    expect((await send(event)).status).toBe(500);
+    stripe.state.isDown = false;
+    expect((await send(event)).status).toBe(200);
+    expect((await access("buyer")).report).toBe(true);
+  });
+
   it("does not ask Stripe to try again for a subscription we do not know", async () => {
+    stripe.subscriptions.set("sub_9", { status: "active" });
     const response = await send(signed("invoice.paid", { parent: { subscription_details: { subscription: "sub_9" } } }));
     expect(response.status).toBe(200);
   });

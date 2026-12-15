@@ -22,6 +22,7 @@ const READS = new Set([
   "get_costs",
   "get_messages",
   "get_own_reports",
+  "get_payment_records",
 ]);
 /** A read takes a fraction of a second. One that takes this long has usually stalled. */
 const FIRST_READ_MS = 3_000;
