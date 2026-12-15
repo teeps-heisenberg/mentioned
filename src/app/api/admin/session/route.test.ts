@@ -31,7 +31,7 @@ describe("signing in to the costs page", () => {
     expect(cookie).toContain("SameSite=Lax");
     expect(cookie).toContain("Path=/admin");
     expect(cookie).not.toContain(WORD);
-    expect(isAdmin(cookie.split(";")[0] ?? "", WORD)).toBe(true);
+    expect(isAdmin(cookie.split(";")[0] ?? "", WORD, "a".repeat(32))).toBe(true);
   });
 
   it("refuses a wrong word", async () => {

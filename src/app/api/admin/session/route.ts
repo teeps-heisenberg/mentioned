@@ -23,7 +23,7 @@ export const POST = route({ body }, async ({ request, body }) => {
   if (!same(body.token, adminToken)) {
     throw new AppError("unauthorized", "That is not the right word. It is the value of ADMIN_TOKEN.");
   }
-  return Response.json({ ok: true }, { headers: { "set-cookie": adminCookie(adminToken) } });
+  return Response.json({ ok: true }, { headers: { "set-cookie": adminCookie(adminToken, hashSecret) } });
 });
 
 export const DELETE = route({}, async () =>

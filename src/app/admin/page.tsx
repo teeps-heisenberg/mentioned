@@ -15,9 +15,9 @@ export const metadata: Metadata = { title: "Costs", robots: { index: false } };
 /** For the owner only. Nothing is read from the database before the cookie has been checked. */
 export default async function AdminPage() {
   const cookie = (await headers()).get("cookie");
-  const { call, dailyBudget, adminToken } = await appServices();
+  const { call, dailyBudget, hashSecret, adminToken } = await appServices();
   if (!adminToken) notFound();
-  if (!isAdmin(cookie, adminToken)) {
+  if (!isAdmin(cookie, adminToken, hashSecret)) {
     return (
       <>
         <SiteHeader />
