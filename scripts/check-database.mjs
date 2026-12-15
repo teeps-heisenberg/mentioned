@@ -12,6 +12,7 @@ const TABLES = [
   ["answers", "id"],
   ["scores", "run_id"],
   ["fix_lists", "run_id"],
+  ["messages", "id"],
   ["purchases", "id"],
   ["stripe_events", "event_id"],
   ["rate_limits", "key"],

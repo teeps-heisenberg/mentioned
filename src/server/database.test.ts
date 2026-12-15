@@ -10,6 +10,7 @@ const TABLES = [
   "answers",
   "audits",
   "fix_lists",
+  "messages",
   "purchases",
   "questions",
   "rate_limits",
@@ -90,6 +91,7 @@ beforeAll(async () => {
     [runId],
   );
   await db.query("insert into public.fix_lists (run_id, items) values ($1, '[]')", [runId]);
+  await db.query("insert into public.messages (email, message) values ('a@example.com', 'Hello')");
   await db.query("select public.hit_rate_limit('seed', 3)");
   await recordPurchase("evt_seed", { session_id: "cs_seed" });
 }, 30_000);

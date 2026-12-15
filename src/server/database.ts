@@ -15,7 +15,7 @@ export class DatabaseError extends Error {
 }
 
 /** These only read, so asking twice is safe. Anything that saves is asked once. */
-const READS = new Set(["get_report", "get_purchases", "get_costs"]);
+const READS = new Set(["get_report", "get_purchases", "get_costs", "get_messages", "get_own_reports"]);
 /** A read takes a fraction of a second. One that takes this long has usually stalled. */
 const FIRST_READ_MS = 3_000;
 
