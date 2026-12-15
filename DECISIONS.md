@@ -460,3 +460,31 @@ before the step that uses it, as `CLAUDE.md` requires.
   and Claude do. Gemini answers from what it knows, and the landing page now says so.
 - `Tue 15 Dec 2026, 08:17`: **Not built: a PDF button.** The browser's own print now gives a clean
   document, which covers the need.
+- `Tue 15 Dec 2026, 10:23`: **The public example is a real paid report, about Buttondown.** The landing page used
+  an invented business until now. A buyer should see what $19 really gives, with its real faults. It
+  is open in full at `/example`, dated, and says that Buttondown is not a customer. This also settles
+  the sample report planned in step 10b. It is one file, so another report can take its place.
+- `Tue 15 Dec 2026, 10:23`: **A wide screen is filled with the product, not with decoration.** The sides were
+  empty at 2560 px. Now a real answer is marked up beside the headline, the names that were
+  recommended run across the whole window, and everything grows a little on large screens. Stock
+  pictures or background shapes would say nothing about what we do.
+- `Tue 15 Dec 2026, 10:23`: **White bars are gone from the plans and from the offer.** They stood for "locked" and
+  read as a fault in the page. Plans now say "Not included". The offer shows the reader's own map
+  with five answers in it and 55 empty boxes. It is also more honest: those questions are not hidden,
+  they have not been asked.
+- `Tue 15 Dec 2026, 10:23`: **A real header, footer, questions, contact, privacy and terms.** A stranger who is
+  about to pay looks for these first. Each page says only what the product does today.
+- `Tue 15 Dec 2026, 10:23`: **Contact messages are kept in our own database and read at `/admin`.** No email
+  service is connected, and an address in the page would invite spam. Five messages a day from one
+  network. The owner answers from their own mail. A report links to it and passes on which report
+  it is.
+- `Tue 15 Dec 2026, 10:23`: **"Your reports" without accounts.** The browser is already the key to what somebody
+  bought, so the same cookies can list it. This covers most of what accounts were for (step 17). It
+  does not follow a person to another device: the private link does that.
+- `Tue 15 Dec 2026, 10:23`: **The middle plan leads to the example, not to the payment page.** Both paid plans
+  start from a free report, because an offer is worth more next to your own result.
+- `Tue 15 Dec 2026, 10:23`: **For Abdullah to confirm:** the refund promise (14 days, when a paid report did not
+  finish or asks about the wrong kind of business) and using Buttondown's name in public. No lawyer
+  has read the privacy or terms page.
+- `Tue 15 Dec 2026, 10:23`: **Not built:** testimonials, customer logos, a blog and a status page. We have none of
+  what they would show, and inventing it would cost the trust this product sells.

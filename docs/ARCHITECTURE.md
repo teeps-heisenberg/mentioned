@@ -109,18 +109,22 @@ The daily call also finishes paid reports that stopped half way because nobody h
 | The browser that made the report | The same, and may correct the business description once |
 | The browser that paid, or one that opened the buyer's private link | Everything that was bought. For a tracker, also the trend and "Check again now" |
 | The browser that paid, and only that one | The billing page at Stripe. A private link is made to be passed on, and a billing page is not |
-| The owner, with the word in `ADMIN_TOKEN` | What everything cost, at `/admin`. Signed in for 12 hours, 10 tries per network per day. Without the setting the page does not exist |
+| The owner, with the word in `ADMIN_TOKEN` | What everything cost and the contact messages, at `/admin`. Signed in for 12 hours, 10 tries per network per day. Without the setting the page does not exist |
+
+`/reports` lists what the same browser made or bought, from the same cookies. `/example` is one real
+report saved in `src/content`, so it needs no database and is the same for everybody.
 
 There are no accounts. A browser is recognised by a random cookie that scripts cannot read, and the
 database holds only a keyed hash of it. The private link carries the purchase id and our signature,
 so it cannot be guessed, and it stops working if the purchase does.
 
 The split is made in the database query. A visitor who has not paid is never sent the paid part, so
-there is nothing hidden in the page. The black bars on the paywall cover nothing.
+there is nothing hidden in the page. The empty boxes in the offer stand for questions that have not
+been asked.
 
 ## What is stored
 
-Nine tables, defined in [supabase/migrations](../supabase/migrations).
+Ten tables, defined in [supabase/migrations](../supabase/migrations).
 
 | Table | Holds |
 |---|---|
@@ -133,6 +137,7 @@ Nine tables, defined in [supabase/migrations](../supabase/migrations).
 | `purchases` | What was bought, by which browser, and whether it is still valid |
 | `stripe_events` | Event ids already handled |
 | `rate_limits` | Uses per key per day |
+| `messages` | What somebody wrote on the contact page, with their email address |
 
 Every table has Row Level Security on. The public database role can read and write nothing. Two
 policies let a signed-in owner read their own reports and purchases, ready for accounts if they come.
@@ -223,5 +228,6 @@ would call the same function. The stream would stop starting work and only read.
 
 ## Not built yet
 
-- **Accounts and email.** Buyers use the private link instead.
+- **Accounts and email.** Buyers use the private link instead, and contact messages wait at `/admin`
+  until the owner looks.
 - **A live address.** The app has only run on one computer so far.

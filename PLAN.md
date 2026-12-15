@@ -399,8 +399,8 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
       method line (models, date, questions, runs). Loading, partial, error and rate-limit states.
       Screenshots at 375 and 1440 px into `qa/`, review against the `brief/DESIGN.md` gate, fix.
 - [x] 10a. Share button, Open Graph image, PostHog client events up to `report_shared`.
-- [ ] 10b. Sample report and the example chip. Needs one real report, so it waits for the Supabase
-      and OpenAI keys. **Milestone A checked on the local production build** waits for the same.
+- [x] 10b. Sample report: the real Buttondown report, open in full at `/example`. The header, the
+      landing page and the plans lead to it, which replaces the example chip.
 
 **Milestone B: the paid report is live**
 
@@ -428,8 +428,8 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 **Extras, in this order, each shipped whole or not at all**
 
 - [x] 16. `/admin` cost and margin page.
-- [ ] 17. Magic-link accounts with custom SMTP, `/reports`, and the email alert when the score
-      changes.
+- [ ] 17. Magic-link accounts with custom SMTP, and the email alert when the score changes.
+      (`/reports` is built without accounts: it lists what this browser checked or bought.)
 - [ ] 18. Competitor compare (up to 3).
 - [ ] 19. Review-and-edit of the 15 extra questions before the full run.
 - [ ] 20. PDF export. Sentiment of the mention.
@@ -889,3 +889,12 @@ and Google AI Overviews. Running each question several times to average (the met
   two checks on one day that looked the same. No sideways scroll at any of the three widths.
   Typecheck, lint, 490 tests and the production build pass. Next: Abdullah walks through it, then
   step 20a.
+- `Tue 15 Dec 2026, 10:23`: **the site around the product.** After Abdullah's look at it: new landing
+  page that fills a wide screen, header, footer, questions, `/example`, `/contact`, `/reports`,
+  `/privacy`, `/terms`, messages at `/admin`, and no more white bars in the plans or the offer. In
+  the demo: an empty form is refused with the field in view, a message arrives at `/admin`, a free
+  check and a purchase work and both appear under "Your reports". Looked at in a mix of 375, 768, 1440
+  and 2560 px and both themes. No sideways scroll. Typecheck, lint, 510 tests and the production
+  build pass. **Waiting on Abdullah:** the ninth migration
+  (`20261215180000_messages_and_own_reports.sql`). Until it has run, sending a message and "Your
+  reports" fail on the real database, and the costs page says that it cannot read the messages.

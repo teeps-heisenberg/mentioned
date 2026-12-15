@@ -17,8 +17,10 @@ arrive. $19 once adds Claude and Gemini, 15 more questions and a list of what to
 | Free report | Built |
 | Paying $19 and the full report | Built, with Stripe in test mode |
 | $29 a month tracker | Built, with Stripe in test mode. It sends no email yet |
+| An example anyone can read | Built, at `/example`: a real paid report, in full |
+| Contact, your reports, privacy, terms | Built. No lawyer has read the last two |
 | Live address | Not yet |
-| Tried for real | Two free reports, and one bought with Stripe's test card: 20 questions on ChatGPT, Claude and Gemini. Not yet: a real tracker subscription, which ran on invented answers only |
+| Tried for real | Free reports, one bought with Stripe's test card (20 questions on ChatGPT, Claude and Gemini), and a tracker subscribed, checked again, cancelled and ended in test mode. Not yet: a renewal after a month |
 
 Stripe does not open accounts for businesses in Pakistan, where I live, so payments use Stripe's
 test mode. No real money can be taken: the app refuses a live key.
@@ -50,7 +52,7 @@ Addresses that start like this show the harder cases:
 
 On any other address that button ends the subscription.
 
-http://localhost:3182/admin shows what the models cost and what is left of each sale. The word is
+http://localhost:3182/admin shows the contact messages, what the models cost and what is left of each sale. The word is
 `demo-only-admin-word`. The amounts in the demo are invented.
 
 You get three checks a day, as a visitor would. Restart the demo for three more.
