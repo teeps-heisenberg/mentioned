@@ -932,3 +932,8 @@ and Google AI Overviews. Running each question several times to average (the met
   still to be applied. The daily call logged that and answered normally. Left ready for the next try:
   a second payment refunded with no listener running, so our copy says paid and Stripe says refunded.
   After a new `stripe login` the Stripe CLI needs `stripe switch` once, or it says "Permission denied".
+- `Wed 16 Dec 2026, 04:42`: **the daily comparison works on the real database.** The eleventh migration is applied. A
+  payment had been refunded with no listener running, so our copy said paid. The daily call corrected
+  that one record in 3 seconds and the report closed. The active tracker stayed as it was, and a
+  second call corrected nothing. All three payment repairs are now tried against Stripe's test mode.
+  Next: Abdullah's walkthrough, then step 20a on their word.
