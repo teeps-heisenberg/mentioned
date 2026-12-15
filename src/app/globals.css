@@ -110,10 +110,14 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    scrollbar-color: var(--text-quiet) transparent;
+    scrollbar-gutter: stable;
     -webkit-text-size-adjust: 100%;
   }
 
   body {
+    display: flex;
+    flex-direction: column;
     min-height: 100dvh;
     background: var(--paper);
     color: var(--text);
@@ -260,6 +264,58 @@
     background: var(--stroke-instead) no-repeat 0 50% / 100% 0.3em;
   }
 
+  /* One answer in the map: the same four instruments, small. */
+  .cell {
+    display: block;
+    background: linear-gradient(var(--line), var(--line)) no-repeat 0 100% / 100% 2px;
+  }
+
+  .cell-you {
+    background: var(--stroke-you) no-repeat 0 0 / 100% 100%;
+  }
+
+  .cell-instead {
+    background: var(--stroke-instead) no-repeat 0 100% / 100% 8px;
+  }
+
+  .cell-unchecked {
+    background: var(--stroke-unchecked) no-repeat 0 100% / 100% 8px;
+  }
+
+  a.cell:hover {
+    outline: 2px solid var(--text);
+    outline-offset: 1px;
+  }
+
+  /* A line to fill in. Focus goes over it once more, and an error is written in red pen. */
+  .field {
+    position: relative;
+    border-bottom: 3px solid var(--field-line, var(--text));
+  }
+
+  .field::after {
+    content: "";
+    position: absolute;
+    inset: auto 0 -6px;
+    height: 3px;
+    background: var(--field-line, var(--text));
+    transform: scaleX(0);
+    transform-origin: 0 50%;
+    transition: transform 260ms var(--ease-pen);
+  }
+
+  .field:focus-within::after {
+    transform: none;
+  }
+
+  .field:has([aria-invalid="true"]) {
+    --field-line: var(--instead);
+  }
+
+  .field-you .field {
+    --field-line: var(--on-you);
+  }
+
   /* Ruled lines where an answer will be written, the height of a short one. */
   .waiting > div {
     height: calc(var(--text-lead) * 1.55);
@@ -323,11 +379,18 @@
       animation: wipe var(--draw-for, 420ms) var(--ease-pen) var(--draw-after, 0ms) backwards;
     }
 
-    .waiting > div {
+    /* Still working: the marker keeps passing over the button. */
+    .button[aria-busy="true"] {
+      animation: passing 1.6s var(--ease-pen) infinite;
+    }
+
+    .waiting > div,
+    .cell-pending {
       position: relative;
     }
 
-    .waiting > div::after {
+    .waiting > div::after,
+    .cell-pending::after {
       content: "";
       position: absolute;
       inset: auto 0 -1px;
@@ -335,6 +398,11 @@
       background: var(--text-quiet);
       transform-origin: 0 50%;
       animation: writing 2.4s var(--ease-pen) infinite;
+    }
+
+    .cell-pending::after {
+      bottom: 0;
+      height: 2px;
     }
 
     .waiting > div:nth-child(2)::after {
@@ -374,6 +442,12 @@
   }
 }
 
+@keyframes passing {
+  from {
+    background-size: 0% 100%;
+  }
+}
+
 @keyframes writing {
   0% {
     transform: scaleX(0);
@@ -400,5 +474,32 @@
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+
+  .field::after,
+  .button,
+  .link {
+    transition: none;
+  }
+}
+
+/* A printed or saved report keeps its marks and leaves out what only works on a screen. */
+@media print {
+  :root {
+    color-scheme: light;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  .no-print,
+  .button,
+  nav {
+    display: none !important;
+  }
+
+  article,
+  li,
+  tr {
+    break-inside: avoid;
   }
 }

@@ -32,7 +32,7 @@ export default async function ReportPage({ params, searchParams }: Props) {
   const { checkout, product } = await searchParams;
   return (
     <>
-      <SiteHeader />
+      <SiteHeader reading />
       <Report
         initial={found.view}
         access={found.access}

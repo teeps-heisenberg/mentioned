@@ -1,6 +1,7 @@
 import Link from "next/link";
 
-export function SiteHeader() {
+/** The one link is the next useful thing: prices for a visitor, another check for a reader. */
+export function SiteHeader({ reading = false }: { reading?: boolean }) {
   return (
     <header className="page flex items-center justify-between py-4">
       <Link
@@ -10,8 +11,11 @@ export function SiteHeader() {
         <span className="mark-you">Mentioned</span>
       </Link>
       <nav aria-label="Main">
-        <Link href="/#pricing" className="link inline-flex min-h-11 items-center font-semibold">
-          Pricing
+        <Link
+          href={reading ? "/" : "/#pricing"}
+          className="link inline-flex min-h-11 items-center font-semibold"
+        >
+          {reading ? "Check another website" : "Pricing"}
         </Link>
       </nav>
     </header>
