@@ -880,3 +880,12 @@ and Google AI Overviews. Running each question several times to average (the met
   invoice event came before the checkout event, and the result was still right. Not tried: a renewal
   after a month, a card that fails at renewal (both only in tests), and Vercel's daily call, which
   needs the live site. Still open: the real cost (14b), then the sample report (10b).
+- `Tue 15 Dec 2026, 08:17`: **design pass done on every page.** Landing page, free and full report,
+  tracker, checkout wait, costs, not found and the failure states were looked at in the demo, and
+  the real Buttondown report on the production build, in a mix of 375, 768 and 1440 px and both
+  themes. New: answer map, contents line, question filter, footer, icon, print version, the full
+  report shown on the landing page, and an offer at the end of a free report. Fixed: the error sat
+  far from the field on a phone, no visible focus on the field, a wrong claim about web search, and
+  two checks on one day that looked the same. No sideways scroll at any of the three widths.
+  Typecheck, lint, 490 tests and the production build pass. Next: Abdullah walks through it, then
+  step 20a.

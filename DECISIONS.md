@@ -440,3 +440,23 @@ before the step that uses it, as `CLAUDE.md` requires.
 - `Mon 14 Dec 2026, 23:32`: **After paying for the tracker the buyer lands at the trend,** with "Payment
   confirmed" there. The report above it looks the same as before, so the top of the page would look
   as if the payment had failed.
+- `Tue 15 Dec 2026, 08:17`: **The report opens with a map of every answer.** 60 answers were one
+  number and a very long page. The map shows in one look which assistant leaves you out and on which
+  questions, and it fills in live, so the wait is the most interesting part and not the emptiest.
+- `Tue 15 Dec 2026, 08:17`: **Questions are louder than verdicts, and can be filtered.** In a full
+  report 60 verdicts had the same weight. Now "Nobody mentioned you" goes straight to the questions
+  worth work.
+- `Tue 15 Dec 2026, 08:17`: **A free report ends with the offer too.** The first offer stays right
+  under the count. Someone who read all five answers had to scroll back up to buy, which is the
+  wrong moment to add work. The view of the offer is still counted once per report.
+- `Tue 15 Dec 2026, 08:17`: **The landing page shows what $19 buys,** on the same invented business
+  as the first example, and it says that it is invented.
+- `Tue 15 Dec 2026, 08:17`: **"Copy this list" on the fixes.** The person who reads the report is
+  often not the one who edits the website. The list copies as plain text.
+- `Tue 15 Dec 2026, 08:17`: **"Ask again what failed" is a link on a finished report,** and a button
+  only when a report failed. One missing answer out of 60 is not the most important thing on the
+  page.
+- `Tue 15 Dec 2026, 08:17`: **Corrected: we said that all three assistants search the web.** ChatGPT
+  and Claude do. Gemini answers from what it knows, and the landing page now says so.
+- `Tue 15 Dec 2026, 08:17`: **Not built: a PDF button.** The browser's own print now gives a clean
+  document, which covers the need.

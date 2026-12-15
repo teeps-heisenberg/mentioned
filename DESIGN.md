@@ -159,14 +159,44 @@ in 260 ms. While working it stays filled and says what is happening ("Opening yo
 
 ### Website field
 A line to fill in, not a box: large type over a 3 px rule, with a visible label. What you type is
-highlighted as you type it. Errors appear under the rule in a space that is already reserved.
+highlighted as you type it. Focus draws a second line along the rule. An error turns the rule red
+and appears right under it, above the button on a phone, in a space that is already reserved. The
+other fields (describe your business, the admin word) use the same line.
+
+### Answer map
+One pen mark for every answer, one row for each assistant, with the count at the end of the row: a
+highlighter stroke is an answer that mentioned you, a red line named others, a grey dashed line
+could not be checked, and a thin empty line is still to come. It is the first thing under the count,
+and it fills in while the answers arrive, so waiting shows the result being made. In a full report a
+mark leads to its question. The counts beside it say the same in words for a screen reader.
+
+### Contents line
+In a full report only: Count, Fixes, Named, Questions, on one line that stays at the top while you
+read. The section you are in has an ink line under it. A free report is short and does not get one.
+
+### Question list
+The question is the loudest thing, and the three verdicts under it are quiet unless one mentioned
+you. "Nobody mentioned you" shows only the questions you are missing from. An answer opens across
+the full width, because it is long and has to be read.
+
+### Footer
+One line on every page: who we are not connected with, and two links.
+
+### Icon
+A highlighter stroke with a bold M on it, the same mark as the name in the header.
+
+### Print
+A report prints as a document: light theme, marks in colour, no buttons, links or contents line, and
+no question split over two pages.
 
 ### Exchange
 The question in bold, the answer in serif with its marks, the verdict in the margin. Used for the
 example on the landing page and for every answer in a report.
 
 ### Plans table
-Rows of what you get, three columns of prices. A feature that is not included shows an ink bar.
+Rows of what you get, three columns of prices. A feature that is not included shows an ink bar. The
+last row starts a free check. On a phone it becomes three short lists, with no table to scroll
+sideways.
 
 ### Message page
 One sentence, one explanation, one button. Used for not found and for crashes.
