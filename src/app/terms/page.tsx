@@ -50,7 +50,8 @@ export default function TermsPage() {
       <Clause title="When you get your money back">
         <p>
           If a report you paid for did not finish, or asks about the wrong kind of business, {contact}{" "}
-          within 14 days and we refund it. An answer you do not like is not a fault in the report.
+          within 14 days of paying and we refund it. An answer you do not like is not a fault in the
+          report.
         </p>
       </Clause>
       <Clause title="What we do not promise">

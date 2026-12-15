@@ -217,6 +217,8 @@ checks stop when the day's spend reaches `DAILY_BUDGET_USD`.
   pays $29. The measured cost decides whether that button needs a monthly limit.
 - **Two reports per daily call,** because both have to fit in one request of 300 seconds. That is
   room for about 14 trackers. The next ones run a day or more late, never not at all.
+- **Refunds are made by hand** in Stripe, by the owner, after a message. The app does not listen for
+  them, so a refunded buyer can still open the report.
 - **No email.** A subscriber has to come back to the page to see a new check.
 - **Watching costs a small read every 0.7 seconds** for each open page while a report runs.
 - **One run per question.** Assistants do not give the same answer twice. The report says how many

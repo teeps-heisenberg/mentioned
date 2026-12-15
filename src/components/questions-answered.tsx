@@ -61,11 +61,11 @@ const FAQ: { question: string; answer: ReactNode }[] = [
     answer: (
       <>
         If an assistant did not answer, you can ask again from the report at no cost. If the report
-        still is not right,{" "}
+        still did not finish, or it asks about the wrong kind of business,{" "}
         <Link href="/contact" className={LINK}>
           write to us
         </Link>{" "}
-        within 14 days and we refund it.
+        within 14 days of paying and we refund it.
       </>
     ),
   },

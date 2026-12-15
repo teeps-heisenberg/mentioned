@@ -483,8 +483,12 @@ before the step that uses it, as `CLAUDE.md` requires.
   does not follow a person to another device: the private link does that.
 - `Tue 15 Dec 2026, 10:23`: **The middle plan leads to the example, not to the payment page.** Both paid plans
   start from a free report, because an offer is worth more next to your own result.
-- `Tue 15 Dec 2026, 10:23`: **For Abdullah to confirm:** the refund promise (14 days, when a paid report did not
-  finish or asks about the wrong kind of business) and using Buttondown's name in public. No lawyer
-  has read the privacy or terms page.
+- `Tue 15 Dec 2026, 10:23`: **The refund promise is narrow on purpose:** within 14 days of paying, when
+  a paid report did not finish or asks about the wrong kind of business. Those are our faults. An
+  answer the buyer does not like is the product working. Refunds are made by hand in Stripe.
+- `Tue 15 Dec 2026, 10:23`: **Buttondown can be named.** Checked again after Abdullah asked: the counts in
+  the saved report match a fresh count of its 60 answers, it holds no email address or key, what the
+  assistants say about Buttondown is neutral or kind, and the page says that it is not a customer
+  and that the assistants can be wrong. No lawyer has read the privacy or terms page.
 - `Tue 15 Dec 2026, 10:23`: **Not built:** testimonials, customer logos, a blog and a status page. We have none of
   what they would show, and inventing it would cost the trust this product sells.

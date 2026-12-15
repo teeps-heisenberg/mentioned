@@ -165,6 +165,7 @@ export function Report({
           <p className="mt-4 max-w-[40em] text-quiet">
             This is a real paid report, opened for everybody. Read it as if {name} were yours:
             &quot;you&quot; is {name}. It is not a customer and not connected with us.
+            What the assistants say about it, or about anybody else, can be wrong.
           </p>
         ) : status === "done" ? (
           <ShareButton title={`${name} in ChatGPT's answers`} full={view.full} />
