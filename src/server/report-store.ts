@@ -1,4 +1,5 @@
 import "server-only";
+import { setTimeout as delay } from "node:timers/promises";
 import { z } from "zod";
 import { profileSchema, type Profile } from "@/lib/profile";
 import {
@@ -11,7 +12,7 @@ import {
   type Fix,
 } from "@/lib/report-view";
 import type { Score, Source } from "@/lib/score";
-import type { CallFunction } from "./database";
+import { DatabaseError, type CallFunction } from "./database";
 import type { Question } from "./question-gen";
 
 const reportSchema = z.object({
@@ -125,6 +126,11 @@ export async function createAudit(
   );
 }
 
+/** Whether the models have cost less than this today. */
+export async function hasBudgetLeft(call: CallFunction, dailyBudget: number): Promise<boolean> {
+  return z.boolean().parse(await call("budget_left", { p_daily_budget: dailyBudget }));
+}
+
 export async function restartAudit(
   call: CallFunction,
   restart: {
@@ -172,12 +178,33 @@ export type Lease = ReturnType<typeof createLease>;
  * Everything a worker may do to one report. Each write checks, in the same transaction, that
  * this worker still holds the report, and throws `LeaseLostError` when it does not.
  */
-export function createLease(call: CallFunction, auditId: string, runId: string) {
+export function createLease(
+  call: CallFunction,
+  auditId: string,
+  runId: string,
+  saveAgainMs: readonly number[] = [],
+) {
   const worker = crypto.randomUUID();
   const who = { p_audit_id: auditId, p_worker: worker };
 
   async function write(name: string, args: Record<string, unknown>) {
     if ((await call(name, { ...who, ...args })) !== true) throw new LeaseLostError();
+  }
+
+  /**
+   * An answer takes seconds and money to get, so it is not thrown away because the database missed
+   * one call. Only for writes that give the same result when they are done twice.
+   */
+  async function writeSurely(name: string, args: Record<string, unknown>) {
+    for (const pause of saveAgainMs) {
+      try {
+        return await write(name, args);
+      } catch (error) {
+        if (!(error instanceof DatabaseError)) throw error;
+        await delay(pause);
+      }
+    }
+    return write(name, args);
   }
 
   return {
@@ -198,12 +225,12 @@ export function createLease(call: CallFunction, auditId: string, runId: string) 
         p_cost: costUsd,
       }),
     saveAnswer: (answerId: string, answer: SavedAnswer) =>
-      write("save_answer", { p_answer_id: answerId, p_answer: answer }),
+      writeSurely("save_answer", { p_answer_id: answerId, p_answer: answer }),
     /** Without fixes, only what the failed try cost is saved. */
     saveFixes: (fixes: Fix[] | null, costUsd: number) =>
       write("save_fixes", { p_run_id: runId, p_items: fixes, p_cost: costUsd }),
-    finish: (score: Score) => write("finish_run", { p_run_id: runId, p_score: score }),
+    finish: (score: Score) => writeSurely("finish_run", { p_run_id: runId, p_score: score }),
     fail: (errorCode: string, costUsd: number) =>
-      write("fail_run", { p_run_id: runId, p_error_code: errorCode, p_cost: costUsd }),
+      writeSurely("fail_run", { p_run_id: runId, p_error_code: errorCode, p_cost: costUsd }),
   };
 }

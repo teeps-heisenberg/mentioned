@@ -27,6 +27,8 @@ const MAX_FAILURES = 3;
  * it missed is asked again after each of these pauses.
  */
 const PAUSES_MS = [10_000, 30_000];
+/** How long to wait before saving an answer again when the database did not take it. */
+const SAVE_AGAIN_MS = [1_000, 4_000];
 const BUSY: readonly string[] = ["unavailable", "rate_limited"];
 /** Leaves room to finish the calls already made before the platform ends the request. */
 const STOP_AFTER_MS = 240_000;
@@ -51,7 +53,13 @@ export async function runAudit(
     requestId,
     stopAfterMs = STOP_AFTER_MS,
     pausesMs = PAUSES_MS,
-  }: { requestId?: string; stopAfterMs?: number; pausesMs?: readonly number[] } = {},
+    saveAgainMs = SAVE_AGAIN_MS,
+  }: {
+    requestId?: string;
+    stopAfterMs?: number;
+    pausesMs?: readonly number[];
+    saveAgainMs?: readonly number[];
+  } = {},
 ): Promise<void> {
   const started = performance.now();
   const outOfTime = () => performance.now() - started > stopAfterMs;
@@ -64,13 +72,20 @@ export async function runAudit(
     if (!report || isFinished(report.status)) return;
     auditId = report.id;
 
-    const held = createLease(services.call, report.id, report.run.id);
+    const held = createLease(services.call, report.id, report.run.id, saveAgainMs);
     if (!(await held.take())) return;
     lease = held;
     // A missed beat is not an error here: the next write finds out whether the lease is gone.
     heartbeat = setInterval(() => void held.renew().catch(() => {}), HEARTBEAT_MS);
 
-    const prepared = await prepare(publicId, services, held);
+    // Read again: another worker may have finished a step before we took over.
+    const current = await reload(publicId, services);
+    if (current.run.id !== report.run.id) {
+      // Started again in between. The next offer of work reads the new run.
+      await held.release();
+      return;
+    }
+    const prepared = await prepare(current, services, held);
     await answerAll(prepared, services, held, { outOfTime, pausesMs });
 
     const final = await reload(publicId, services);
@@ -127,10 +142,7 @@ async function reload(publicId: string, { call }: Services): Promise<Report> {
 }
 
 /** Makes sure the report has a profile and its questions. */
-async function prepare(publicId: string, services: Services, lease: Lease): Promise<Report> {
-  // Read again: another worker may have finished a step before we took over.
-  const report = await reload(publicId, services);
-
+async function prepare(report: Report, services: Services, lease: Lease): Promise<Report> {
   let { profile } = report;
   if (!profile) {
     const read = await readBusiness(report, services);
@@ -152,7 +164,7 @@ async function prepare(publicId: string, services: Services, lease: Lease): Prom
       : { questions: [], costUsd: 0 };
   const models = services.providers(full).map(({ name, modelId }) => ({ name, modelId }));
   await lease.saveQuestions(questions, models, costUsd);
-  return reload(publicId, services);
+  return reload(report.publicId, services);
 }
 
 /** Anything but a free run was paid for. */

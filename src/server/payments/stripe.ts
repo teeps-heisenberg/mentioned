@@ -32,6 +32,9 @@ const invoiceSchema = z.object({
   parent: z.object({ subscription_details: z.object({ subscription: z.string() }) }),
 });
 
+/** The day's limit is checked when a payment page opens, so one must not stay open for a day. */
+const OPEN_FOR_SECONDS = 60 * 60;
+
 /** `httpClient` lets a test answer in place of Stripe. */
 export function createStripePayments(settings: Settings, httpClient?: Stripe.HttpClient): Payments {
   const stripe = new Stripe(settings.secretKey, {
@@ -64,6 +67,7 @@ export function createStripePayments(settings: Settings, httpClient?: Stripe.Htt
         mode: product === "tracker" ? "subscription" : "payment",
         line_items: [{ price: settings.prices[product], quantity: 1 }],
         client_reference_id: auditId,
+        expires_at: Math.floor(Date.now() / 1_000) + OPEN_FOR_SECONDS,
         metadata: {
           audit_id: auditId,
           product,

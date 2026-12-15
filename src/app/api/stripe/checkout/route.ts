@@ -6,8 +6,10 @@ import { getPurchases } from "@/server/purchase-store";
 import { getReport } from "@/server/report-store";
 import { route } from "@/server/route";
 import { appServices } from "@/server/services";
-import { newVisitorCookie } from "@/server/visitor";
-import { reportNotFound, reportParams } from "../../audits/shared";
+import { identify, newVisitorCookie } from "@/server/visitor";
+import { canStartPaidWork, reportNotFound, reportParams } from "../../audits/shared";
+
+const PAGES_PER_DAY = 20;
 
 /** Names what is bought and never what it costs. The price comes from our own settings. */
 const body = reportParams.extend({
@@ -18,7 +20,7 @@ const body = reportParams.extend({
 export const POST = route(
   { body },
   async ({ request, body: { publicId, product, visitId } }) => {
-    const { call, hashSecret, payments } = await appServices();
+    const { call, hashSecret, payments, dailyBudget } = await appServices();
     const report = await getReport(call, publicId, false);
     if (!report) throw reportNotFound();
     if (report.status !== "done" || report.isSample) {
@@ -39,6 +41,24 @@ export const POST = route(
       throw new AppError(
         "already_bought",
         "You already have the tracker, but its last payment did not go through. Update your card instead.",
+      );
+    }
+
+    const { ipHash } = identify(request, hashSecret);
+    const allowed = await call("hit_rate_limit", {
+      p_key: `checkout:${ipHash}`,
+      p_max: PAGES_PER_DAY,
+    });
+    if (allowed !== true) {
+      throw new AppError(
+        "rate_limited",
+        "You have opened the payment page many times today. Please try again after midnight UTC.",
+      );
+    }
+    if (!(await canStartPaidWork(call, dailyBudget))) {
+      throw new AppError(
+        "budget_reached",
+        "We have made all the full reports we can for today. You have not been charged. Please come back after midnight UTC.",
       );
     }
 

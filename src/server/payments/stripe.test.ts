@@ -46,6 +46,7 @@ const order = {
 
 describe("startCheckout", () => {
   it("asks Stripe for our own price and comes back to the report", async () => {
+    vi.spyOn(Date, "now").mockReturnValue(1_800_000_000_500);
     const { payments, sent } = setup();
     expect(await payments.startCheckout(order)).toBe("https://checkout.stripe.com/c/pay/cs_1");
     const body = Object.fromEntries(sent[0]?.body ?? []);
@@ -54,6 +55,8 @@ describe("startCheckout", () => {
       "line_items[0][price]": "price_report",
       "line_items[0][quantity]": "1",
       client_reference_id: AUDIT,
+      // An hour from now, so nobody can collect payment pages and pay them all on one day.
+      expires_at: "1800003600",
       "metadata[audit_id]": AUDIT,
       "metadata[product]": "report",
       "metadata[device_hash]": "device-hash",

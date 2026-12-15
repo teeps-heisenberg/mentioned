@@ -7,11 +7,16 @@ const OFFER_HELP_EVERY_MS = 5_000;
 const KEEP_OPEN_EVERY_MS = 15_000;
 /** Closed by us before the platform's 300 s limit. The browser reconnects by itself. */
 const CLOSE_AFTER_MS = 280_000;
+/**
+ * No new question is asked after this, however often work is offered. What is in flight then still
+ * has a minute to be saved before the platform ends the request.
+ */
+const WORK_FOR_MS = 240_000;
 
 type Options = {
   load: () => Promise<ReportView | null>;
-  /** Does waiting work if nobody else is. Must never throw. */
-  work: () => Promise<void>;
+  /** Does waiting work if nobody else is, for at most this long. Must never throw. */
+  work: (leftMs: number) => Promise<void>;
   requestId: string;
   lookEveryMs?: number;
 };
@@ -58,10 +63,11 @@ export function reportStream({ load, work, requestId, lookEveryMs = LOOK_EVERY_M
             break;
           }
 
-          if (!working && now >= nextOffer) {
+          const left = WORK_FOR_MS - (now - opened);
+          if (!working && now >= nextOffer && left > 0) {
             working = true;
             nextOffer = now + OFFER_HELP_EVERY_MS;
-            void work().finally(() => {
+            void work(left).finally(() => {
               working = false;
             });
           }

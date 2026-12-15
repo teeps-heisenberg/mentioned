@@ -65,6 +65,7 @@ beforeEach(async () => {
   services.current = {
     call: local.call,
     hashSecret: SECRET,
+    dailyBudget: 10,
     payments: {
       startCheckout: async () => "https://checkout.stripe.com/c/pay/cs_2",
       openBilling: async (subscriber: unknown) => {
@@ -155,6 +156,13 @@ describe("POST /api/audits/[publicId]/check", () => {
     expect(await code(await post(checkAgain, BUYER))).toBe("not_ready");
     await local.db.exec("update public.audits set status = 'done'");
     expect(await code(await post(checkAgain, BUYER))).toBe("rate_limited");
+  });
+
+  it("starts no check once the models have cost twice the daily budget", async () => {
+    await local.db.exec("update public.runs set cost_usd = 10");
+    expect(await code(await post(checkAgain, BUYER))).toBe("budget_reached");
+    const { rows } = await local.db.query("select from public.runs where trigger = 'manual'");
+    expect(rows).toEqual([]);
   });
 
   it.each(["past_due", "canceled"] as const)("refuses a %s tracker", async (status) => {

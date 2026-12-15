@@ -32,6 +32,7 @@ beforeEach(async () => {
   services.current = {
     call: local.call,
     hashSecret: SECRET,
+    dailyBudget: 10,
     payments: {
       startCheckout: async (order: Order) => {
         orders.push(order);
@@ -80,6 +81,22 @@ describe("POST /api/stripe/checkout", () => {
     expect((await send({ ...order, product: "everything" })).status).toBe(400);
     expect((await send({ ...order, publicId: "zzzzzzzzzzzzzzzz" })).status).toBe(404);
     expect(orders).toEqual([]);
+  });
+
+  it("still sells when free checks have used up the day, and stops at twice that", async () => {
+    await local.db.query("update public.runs set cost_usd = 10");
+    expect((await send(order)).status).toBe(200);
+    orders = [];
+    await local.db.query("update public.runs set cost_usd = 20");
+    const response = await send(order);
+    expect(response.status).toBe(503);
+    expect((await response.json()).error.code).toBe("budget_reached");
+    expect(orders).toEqual([]);
+  });
+
+  it("opens at most twenty payment pages a day for one network", async () => {
+    for (let n = 0; n < 20; n += 1) expect((await send(order)).status).toBe(200);
+    expect((await send(order)).status).toBe(429);
   });
 
   it("does not sell a report that is not finished, or sell it twice", async () => {

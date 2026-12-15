@@ -24,12 +24,12 @@ export const GET = route(
     };
     if (!(await load())) throw reportNotFound();
 
-    const work = () => runAudit(publicId, services, { requestId });
+    const work = (stopAfterMs: number) => runAudit(publicId, services, { requestId, stopAfterMs });
     // Work that has started is finished even if this visitor closes the page.
     let latest: Promise<void> = Promise.resolve();
     after(() => latest);
 
-    const stream = reportStream({ load, work: () => (latest = work()), requestId });
+    const stream = reportStream({ load, work: (leftMs) => (latest = work(leftMs)), requestId });
     return new Response(stream, {
       headers: {
         "content-type": "text/event-stream; charset=utf-8",

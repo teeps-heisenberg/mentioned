@@ -2,7 +2,7 @@ import type { PGlite } from "@electric-sql/pglite";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelName } from "@/lib/score";
 import { runAudit, type Services } from "./audit-runner";
-import type { CallFunction } from "./database";
+import { DatabaseError, type CallFunction } from "./database";
 import { createLocalDatabase } from "./local-database";
 import { fakeProvider, fakeReader } from "./providers/fake";
 import { ProviderError } from "./providers/types";
@@ -199,6 +199,52 @@ describe("runAudit", () => {
     expect((await report()).status).toBe("done");
     expect(new Set(asked).size).toBe(5);
     expect(asked).toHaveLength(5);
+  });
+
+  it("saves again when the database did not answer, and loses no answer", async () => {
+    let misses = 2;
+    const ask = vi.fn(async () => reply);
+    const flaky: CallFunction = async (name, args) => {
+      if (["save_answer", "finish_run"].includes(name) && misses > 0) {
+        misses -= 1;
+        throw new DatabaseError(name, new Error("no answer"));
+      }
+      return call(name, args);
+    };
+    const one = services({ call: flaky, providers: () => [fakeProvider("chatgpt", ask)] });
+    await runAudit(publicId, one, { saveAgainMs: [1, 1] });
+    expect((await report()).score).toMatchObject({ answeredCount: 5 });
+    expect(ask).toHaveBeenCalledTimes(5);
+  });
+
+  it("does not save again for ever", async () => {
+    const saves = vi.fn();
+    const broken: CallFunction = async (name, args) => {
+      if (name !== "save_answer") return call(name, args);
+      saves();
+      throw new DatabaseError(name, new Error("no answer"));
+    };
+    await runAudit(publicId, services({ call: broken }), { saveAgainMs: [1, 1] });
+    expect((await report()).status).toBe("failed");
+    // Four at once, three tries each.
+    expect(saves.mock.calls.length).toBeLessThanOrEqual(12);
+  });
+
+  it("leaves a report alone that was started again just before it took it", async () => {
+    const restarting: CallFunction = async (name, args) => {
+      if (name === "take_lease") {
+        const description = { name: "Acme Rooms", description: "Rooms by the hour" };
+        // A failed report can be started again by its owner.
+        await db.query("update public.audits set status = 'failed' where public_id = $1", [publicId]);
+        const again = { publicId, deviceHash: "device", description, maxRuns: 4, dailyBudget: 1_000 };
+        expect(await restartAudit(call, again)).toBe("restarted");
+      }
+      return call(name, args);
+    };
+    await runAudit(publicId, services({ call: restarting }));
+    expect((await report()).status).toBe("reading");
+    await runAudit(publicId, services());
+    expect((await report()).status).toBe("done");
   });
 
   it("cannot write after someone else took the report over", async () => {
@@ -428,6 +474,17 @@ describe("createAudit", () => {
   it("stops when the daily budget is spent", async () => {
     await runAudit(publicId, services());
     expect((await create({ dailyBudget: 0.01 })).result).toBe("budget_reached");
+  });
+
+  it("counts what a report under way is going to cost", async () => {
+    await db.exec("update public.runs set status = 'done', cost_usd = 0; update public.answers set cost_usd = 0");
+    const results = [];
+    for (let i = 0; i < 6; i++) results.push((await create({ dailyBudget: 0.5 })).result);
+    // Each one is expected to cost 15 cents until we know better.
+    expect(results.filter((result) => result === "created")).toHaveLength(4);
+    expect(results.slice(4)).toEqual(["budget_reached", "budget_reached"]);
+    await db.exec("update public.runs set status = 'done'");
+    expect((await create({ dailyBudget: 0.5 })).result).toBe("created");
   });
 });
 
