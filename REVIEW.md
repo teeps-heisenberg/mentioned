@@ -101,7 +101,8 @@ sides, and `charge.refunded` is handled. See "Stripe is right when we differ" in
 
 - **Live Stripe keys in old commits:** the project's own guard blocks any command that contains that
   pattern. Each commit did pass `scripts/guard-secrets.sh`.
-- **A refund and the daily comparison against Stripe itself.** Both are tested against a stand-in. The
-  return from a payment whose event was lost was tried in Stripe's test mode, and the report opened.
+- **The daily comparison on the real database.** It is tested against a stand-in, and Stripe's test mode
+  answers its question as expected, but the migration it needs is not applied yet. A partial refund,
+  a full refund, buying again and a lost event after payment were all tried in Stripe's test mode.
 - **The live site:** its headers, the daily call and the network limit can only be tried after step 20a.
 - **What a model call costs that we gave up on.** We count $0, and the provider may charge for it.

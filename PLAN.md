@@ -925,3 +925,10 @@ and Google AI Overviews. Running each question several times to average (the met
   **Waiting on Abdullah:** the eleventh migration (`20261215200000_payment_records.sql`, for the daily
   comparison) and `stripe login`, because the Stripe CLI answers "Permission denied". Not tried yet
   against Stripe itself: a refund and the daily comparison.
+- `Wed 16 Dec 2026, 04:35`: **refunds tried in Stripe's test mode, on the production build.** $5 back of $19: the
+  report stayed open. The other $14: it closed within seconds, the page went back to the 5 free
+  questions and the paid ones are not in it. The same browser bought again and it opened. The daily
+  comparison could not run: the database has no `get_payment_records`, so the eleventh migration is
+  still to be applied. The daily call logged that and answered normally. Left ready for the next try:
+  a second payment refunded with no listener running, so our copy says paid and Stripe says refunded.
+  After a new `stripe login` the Stripe CLI needs `stripe switch` once, or it says "Permission denied".
