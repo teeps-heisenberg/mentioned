@@ -12,9 +12,17 @@ export function identify(request: Request, secret: string): Visitor {
   return { deviceHash: hashDevice(token, secret), ipHash: hash("ip", clientNetwork(request), secret) };
 }
 
-/** One cookie from the header a browser sent. Names are our own, letters, digits, - and _. */
+/**
+ * One cookie from the header a browser sent. The name can hold part of an address, so it is
+ * compared as it is and never read as a pattern.
+ */
 export function readCookie(header: string | null, name: string): string | undefined {
-  return new RegExp(`(?:^|;\\s*)${name}=([^;]*)`).exec(header ?? "")?.[1];
+  const start = `${name}=`;
+  return header
+    ?.split(";")
+    .map((pair) => pair.trim())
+    .find((pair) => pair.startsWith(start))
+    ?.slice(start.length);
 }
 
 export function hashDevice(token: string | undefined, secret: string): string | null {
@@ -35,12 +43,11 @@ function hash(purpose: string, value: string, secret: string): string {
 }
 
 /**
- * Vercel sets x-vercel-forwarded-for and overwrites x-forwarded-for, so neither can be made up
- * there. One home connection has billions of IPv6 addresses, so those count by their network.
+ * Vercel's docs promise that it overwrites x-forwarded-for, so it cannot be made up there. One
+ * home connection has billions of IPv6 addresses, so those count by their network.
  */
 function clientNetwork(request: Request): string {
-  const header =
-    request.headers.get("x-vercel-forwarded-for") ?? request.headers.get("x-forwarded-for");
+  const header = request.headers.get("x-forwarded-for");
   const address = header?.split(",")[0]?.trim() || "unknown";
   if (!address.includes(":") || address.includes(".")) return address;
   const [head = ""] = address.split("::");

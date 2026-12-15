@@ -1,8 +1,24 @@
 import { describe, expect, it } from "vitest";
-import { identify, newVisitorCookie } from "./visitor";
+import { identify, newVisitorCookie, readCookie } from "./visitor";
 
 const secret = "a-secret-for-tests-that-is-long-enough";
 const request = (headers: Record<string, string>) => new Request("https://x.com", { headers });
+
+describe("readCookie", () => {
+  it("finds a cookie by its whole name, and the first one wins", () => {
+    expect(readCookie("xdevice=1; device=2;device=3", "device")).toBe("2");
+    expect(readCookie("device=a=b", "device")).toBe("a=b");
+    expect(readCookie("other=1", "device")).toBeUndefined();
+    expect(readCookie(null, "device")).toBeUndefined();
+  });
+
+  it("does not read a name as a pattern, which could keep the server busy for ever", () => {
+    const started = performance.now();
+    expect(readCookie(`key_${"a".repeat(60)}`, "key_(a*)*b")).toBeUndefined();
+    expect(readCookie("key_(=1", "key_(")).toBe("1");
+    expect(performance.now() - started).toBeLessThan(500);
+  });
+});
 
 describe("identify", () => {
   it("finds the same device again from the cookie we set, and never stores the raw value", () => {
@@ -26,10 +42,10 @@ describe("identify", () => {
     },
   );
 
-  it("uses the address Vercel vouches for over one the client could send", () => {
-    const real = identify(request({ "x-vercel-forwarded-for": "1.2.3.4" }), secret);
+  it("uses the address Vercel promises to overwrite, and no other", () => {
+    const real = identify(request({ "x-forwarded-for": "1.2.3.4" }), secret);
     const both = identify(
-      request({ "x-vercel-forwarded-for": "1.2.3.4", "x-forwarded-for": "9.9.9.9" }),
+      request({ "x-forwarded-for": "1.2.3.4", "x-vercel-forwarded-for": "9.9.9.9" }),
       secret,
     );
     expect(both.ipHash).toBe(real.ipHash);

@@ -88,6 +88,9 @@ export async function getReport(
   return value === null ? null : reportSchema.parse(value);
 }
 
+/** What the address of a report looks like. Anything else is not worth a question to the database. */
+export const PUBLIC_ID = /^[\w-]{16}$/;
+
 const createdSchema = z.discriminatedUnion("result", [
   z.object({ result: z.enum(["created", "reused"]), publicId: z.string() }),
   z.object({ result: z.enum(["budget_reached", "rate_limited"]) }),

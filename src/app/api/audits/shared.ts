@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { AppError } from "@/server/errors";
+import { PUBLIC_ID } from "@/server/report-store";
 
-export const reportParams = z.object({ publicId: z.string().regex(/^[\w-]{16}$/) });
+export const reportParams = z.object({ publicId: z.string().regex(PUBLIC_ID) });
 
 /** A business in its owner's words. */
 export const businessDescription = z.object({
