@@ -58,11 +58,16 @@ Fixed in `src/server/audit-runner.ts`.
 `src/server/visitor.ts`: it now uses `x-forwarded-for`, which Vercel's docs promise to overwrite.
 
 **9. The end date of a subscription is not stored if it was cancelled before its purchase arrived.**
-Not fixed. `src/server/purchase-store.ts`. The cancel button only appears after the purchase is stored, so
-this needs a cancellation in Stripe's dashboard within seconds.
+**10. Two payment events at the same moment could be saved in the wrong order.** Both are now put right
+within a day by the comparison with Stripe in `src/server/payment-sync.ts`, see below.
 
-**10. Two payment events at the same moment could be saved in the wrong order.** Not fixed. Every event
-asks Stripe for the current state, so the next one puts it right. In "Known limits".
+## Added after the review
+
+Abdullah asked whether Stripe is the source of truth for payments. It was for prices, cards and the
+state of a subscription, but nothing repaired our copy when an event was lost, and a refund did not
+close a report. Now the page asks Stripe itself when the event is late, the daily call compares both
+sides, and `charge.refunded` is handled. See "Stripe is right when we differ" in
+`docs/ARCHITECTURE.md`.
 
 ## Tried, and it held
 
@@ -96,5 +101,7 @@ asks Stripe for the current state, so the next one puts it right. In "Known limi
 
 - **Live Stripe keys in old commits:** the project's own guard blocks any command that contains that
   pattern. Each commit did pass `scripts/guard-secrets.sh`.
+- **A refund and the daily comparison against Stripe itself.** Both are tested against a stand-in. The
+  return from a payment whose event was lost was tried in Stripe's test mode, and the report opened.
 - **The live site:** its headers, the daily call and the network limit can only be tried after step 20a.
 - **What a model call costs that we gave up on.** We count $0, and the provider may charge for it.

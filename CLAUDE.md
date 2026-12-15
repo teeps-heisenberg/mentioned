@@ -48,8 +48,9 @@ to use."* So every feature needs a reason, and copying is a mistake.
 - Server-only secrets (Stripe secret key, Supabase service-role key, webhook secrets) never reach
   the browser bundle. Only `NEXT_PUBLIC_*` values are public, and nothing secret goes there.
 - Every Supabase table in `public` has Row Level Security enabled with explicit policies.
-- Payments: verify webhook signatures; grant access from the verified webhook, never from the
-  redirect URL alone; make webhook handling idempotent.
+- Payments: Stripe is the source of truth. Grant access only from what Stripe itself says: the
+  verified webhook, or our server asking Stripe directly. Never from the redirect URL alone. Verify
+  webhook signatures and make every way of granting idempotent.
 - New dependencies: only well-known packages, exact name checked on npm, lockfile committed.
 
 A hook in `.claude/hooks/guard.js` enforces the worst of these. If it blocks you, do not work

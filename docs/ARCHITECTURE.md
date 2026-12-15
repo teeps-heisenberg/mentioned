@@ -16,7 +16,7 @@ flowchart TB
     stream["GET /api/audits/:id/stream<br/>sends the report as it changes"]
     runner["Audit runner<br/>one worker per report"]
     checkout["POST /api/stripe/checkout"]
-    webhook["POST /api/stripe/webhook<br/>the only place that gives access"]
+    webhook["POST /api/stripe/webhook<br/>looks again at Stripe, then gives or takes access"]
     daily["GET /api/cron/weekly<br/>once a day, with a secret"]
   end
 
@@ -71,8 +71,8 @@ webhook, and the product works without it.
 1. The buy button sends a report id and a product name. The price comes from our settings, never
    from the browser.
 2. The buyer pays on Stripe's page and comes back to the same report. Coming back grants nothing.
-3. Stripe sends a signed event. The webhook checks the signature over the exact bytes received,
-   then one database transaction stores the event id, stores the purchase and creates the full run.
+3. Stripe sends a signed event. The webhook checks the signature over the exact bytes received and
+   asks Stripe what this checkout is now, because an event can be late. Then one database transaction stores the event id, stores the purchase and creates the full run.
    The same event sent twice changes nothing.
 4. The page, which has been asking "have I paid yet", opens the paid stream. The runner writes 15
    more questions and asks ChatGPT, Claude and Gemini. The five free ChatGPT answers are kept.
@@ -82,6 +82,25 @@ webhook, and the product works without it.
 
 Gemini answers without web search. Google's terms do not allow a searched answer to be analysed or
 shown to anyone but the person who asked. The report, the price table and the paywall all say so.
+
+## Stripe is right when we differ
+
+A report page reads our own copy of what was paid. Asking Stripe on every visit would be slow, and
+buyers would be locked out whenever Stripe is down. So the copy has to stay true. Nothing is written
+to it except what Stripe answered a moment before, whoever made us ask:
+
+| Who makes us ask | When | Covers |
+|---|---|---|
+| A signed event | Within seconds of every payment, renewal, failure, cancellation or refund | The normal case |
+| The buyer, back from the payment page | After 4 and after 30 seconds without the event. The page names the checkout and nothing else: Stripe says whether, what and by which device it was paid | The event is late or lost |
+| The [daily comparison](../src/server/payment-sync.ts) | In the daily call, before any check is started | Everything bought in the last 30 days and every running tracker, however old |
+
+All three use the same function to read and the same one to store, and each can run twice without
+changing anything. When Stripe does not answer, nothing is changed. A correction by the daily
+comparison is logged as `payment_corrected`. More than one now and then means events do not arrive.
+
+A report closes when all of its money was given back. After a part of it, it stays open. Giving back
+a month of a tracker does not end the subscription: cancel it in Stripe as well.
 
 ## The tracker
 
@@ -232,10 +251,10 @@ with what it is expected to cost.
   button needs a monthly limit.
 - **Two reports per daily call,** because both have to fit in one request of 300 seconds. That is
   room for about 14 trackers. The next ones run a day or more late, never not at all.
-- **Refunds are made by hand** in Stripe, by the owner, after a message. The app does not listen for
-  them, so a refunded buyer can still open the report.
+- **Refunds are made by hand** in Stripe, by the owner, after a message. A report refunded more than
+  30 days after it was bought closes by its event only, without the daily comparison behind it.
 - **Two payment events at the same moment** could be saved in the wrong order. Each asks Stripe what
-  the subscription is now, so the next event, at the latest the next invoice, puts it right.
+  the subscription is now, so the next event or the daily comparison puts it right.
 - **A model call that we gave up on counts as $0** here, and the provider may still charge for it.
 - **No email.** A subscriber has to come back to the page to see a new check.
 - **Watching costs a small read every 0.7 seconds** for each open page while a report runs.

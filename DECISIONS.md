@@ -500,3 +500,10 @@ before the step that uses it, as `CLAUDE.md` requires.
   every day costs $25.25 of $29. No monthly limit for now.
 - `Tue 15 Dec 2026, 11:14`: **Refunds still do not close a report.** They are rare, by hand, and for a report
   that did not work. Taking it away as well would gain nothing.
+- `Tue 15 Dec 2026, 12:16`: **Stripe is the source of truth, and our copy repairs itself.** Abdullah's
+  principle. Pages still read our copy, because asking Stripe on each visit is slow and ties our
+  uptime to theirs. But only Stripe's own answer is ever written to it: after an event, when a buyer
+  comes back, and once a day for everything that can still change. Stripe's fulfilment guide also
+  recommends asking on the return page next to the webhook. The rule in `CLAUDE.md` now says so.
+- `Tue 15 Dec 2026, 12:16`: **A full refund closes the report.** This replaces the decision of this morning. If
+  Stripe decides what is paid, then money that went back is not paid. A partial refund closes nothing.

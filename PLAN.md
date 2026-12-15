@@ -291,8 +291,11 @@ Products, created by Abdullah in the Stripe test dashboard: "Full report" $19 on
    `invoice.payment_failed` (past_due), `customer.subscription.updated` and
    `customer.subscription.deleted` (status, revoke on canceled or unpaid). Everything else: 200
    and ignore.
+   Since 15 Dec every event only makes us ask Stripe for the current state, and `charge.refunded`
+   closes a report that was refunded in full.
 3. Back on `/r/[publicId]?checkout=success`: the page polls the entitlement route (every 1.5 s,
-   up to 30 s) and shows "Confirming your payment". The redirect grants nothing by itself.
+   up to 30 s) and shows "Confirming your payment". The redirect grants nothing by itself. After 4 s
+   `POST /api/stripe/confirm` makes our server ask Stripe about this checkout.
 4. Once entitled, the locked sections unlock in place and the full run streams in: 15 more
    questions, then Claude and Gemini for all 20. The page also shows "Your private link" to copy,
    so the buyer can reopen the report on another device.
@@ -439,7 +442,10 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 
 - [ ] 20a. Abdullah names the GitHub repo; create it with `gh repo create` and push. Abdullah
       creates the Vercel project and sets every env var by name. Deploy. Add the Stripe webhook
-      endpoint for the deployed URL in the test dashboard and set its signing secret. Then check
+      endpoint for the deployed URL in the test dashboard and set its signing secret. Its events:
+      `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `charge.refunded`,
+      `customer.subscription.updated`, `customer.subscription.deleted`, `invoice.paid`,
+      `invoice.payment_failed`. Then check
       the things only the platform can prove: the stream is not buffered and survives 60 s, the
       300 s limit and the reconnect, the client IP header, the cron schedule, the Open Graph
       image, security headers, and the full paid journey with the test card.
@@ -912,3 +918,10 @@ and Google AI Overviews. Running each question several times to average (the met
   **Waiting on Abdullah:** the tenth migration (`20261215190000_budget_reserve.sql`). The app works
   without it, only with the older, softer limit. Check on the live site in step 20a: a request with
   a made-up `x-forwarded-for` must still count for the real network, and `CRON_SECRET` must be set.
+- `Tue 15 Dec 2026, 12:16`: **our payment records now repair themselves from Stripe.** Three parts: the page
+  asks Stripe when the event is late, the daily call compares both sides, and a full refund closes a
+  report. Tried in Stripe's test mode with no listener running: the payment's event was lost, and the
+  report opened by itself within about ten seconds. Typecheck, lint, 546 tests and the build pass.
+  **Waiting on Abdullah:** the eleventh migration (`20261215200000_payment_records.sql`, for the daily
+  comparison) and `stripe login`, because the Stripe CLI answers "Permission denied". Not tried yet
+  against Stripe itself: a refund and the daily comparison.
