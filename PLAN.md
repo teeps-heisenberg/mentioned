@@ -898,3 +898,7 @@ and Google AI Overviews. Running each question several times to average (the met
   build pass. **Waiting on Abdullah:** the ninth migration
   (`20261215180000_messages_and_own_reports.sql`). Until it has run, sending a message and "Your
   reports" fail on the real database, and the costs page says that it cannot read the messages.
+- `Tue 15 Dec 2026, 10:46`: **the ninth migration is applied, and the new pages work on the real database.** On
+  the production build: "Your reports" lists the real Buttondown purchase with 17 of 60, and a test
+  message from the contact page was accepted and saved. Still open: Abdullah reads it at `/admin`
+  with the owner's word, and runs `check:database` once more, because there is a new table.
