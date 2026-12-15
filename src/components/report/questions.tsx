@@ -41,7 +41,7 @@ export function Questions({
   return (
     <section
       id="questions"
-      className="page scroll-mt-12 py-14 lg:py-20"
+      className="page py-14 lg:py-20"
       aria-labelledby="questions-title"
     >
       <h2 id="questions-title" className="text-title font-extrabold">
@@ -101,7 +101,7 @@ function Question({
     <article
       id={`question-${question.position}`}
       hidden={hidden}
-      className="scroll-mt-12 border-t border-line py-8 lg:py-10"
+      className="border-t border-line py-8 lg:py-10"
     >
       <h3 className="max-w-[34em] text-lead leading-snug font-bold">{question.text}</h3>
       <div className="mt-5 grid gap-x-12 gap-y-6 md:grid-cols-3">

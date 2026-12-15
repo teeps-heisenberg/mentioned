@@ -45,7 +45,7 @@ export function Tracker({
     <section
       ref={section}
       id="count"
-      className="scroll-mt-12 bg-paper-sunk"
+      className="bg-paper-sunk"
       aria-labelledby="count-title"
     >
       <div className="page grid gap-x-12 gap-y-10 py-16 lg:grid-cols-12 lg:py-20">

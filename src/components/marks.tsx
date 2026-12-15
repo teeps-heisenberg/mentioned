@@ -64,13 +64,3 @@ export function Instead({ children, draw }: { children: ReactNode; draw?: Draw }
 export function Unchecked({ children }: { children: ReactNode }) {
   return <span className="mark-unchecked">{children}</span>;
 }
-
-/**
- * The ink bar. It covers nothing: there is no real content underneath, so nothing can leak.
- * `label` says what is locked, for screen readers.
- */
-export function Locked({ label, width }: { label: string; width: string }) {
-  return (
-    <span className="bar-locked" style={{ width }} role="img" aria-label={label} />
-  );
-}

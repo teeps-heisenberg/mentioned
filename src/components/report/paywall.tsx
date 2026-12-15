@@ -1,29 +1,25 @@
 "use client";
 
 import { useEffect, useLayoutEffect, useRef } from "react";
-import { Locked } from "@/components/marks";
+import { AnswerMap } from "@/components/answer-map";
 import { track } from "@/lib/analytics";
+import { ASSISTANTS, FULL_QUESTIONS, mapRows } from "@/lib/answer-map";
 import { PRICE } from "@/lib/products";
+import { MODEL_LABEL, type QuestionView } from "@/lib/report-view";
 import { Confirming, Problem, TestCard, useStripePage } from "./buy";
 import type { PurchaseStep } from "./use-purchase";
-
-/** What paying adds. The bars cover nothing: the server never sends what is not paid for. */
-const LOCKED = [
-  { label: "Claude, all 20 questions", width: "86%" },
-  { label: "Gemini, all 20 questions, without web search", width: "64%" },
-  { label: "ChatGPT, 15 more questions", width: "78%" },
-  { label: "What to fix first", width: "100%" },
-];
 
 export function Paywall({
   publicId,
   facts,
+  questions,
   step,
   withTracker,
   onLeave,
 }: {
   publicId: string;
   facts: string[];
+  questions: readonly QuestionView[];
   step: PurchaseStep;
   /** Off for someone who already has one and only needs to update their card. */
   withTracker: boolean;
@@ -74,18 +70,35 @@ export function Paywall({
             </p>
           ) : null}
         </div>
-        <dl className="lg:col-span-5">
-          {LOCKED.map(({ label, width }) => (
-            <div key={label} className="border-t border-line py-4">
-              <dt>{label}</dt>
-              <dd className="mt-2">
-                <Locked label="Locked" width={width} />
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <StillToAsk questions={questions} />
       </div>
     </section>
+  );
+}
+
+/**
+ * The map of a full report with only the free answers in it. Nothing is hidden behind the empty
+ * boxes: those questions have not been asked.
+ */
+function StillToAsk({ questions }: { questions: readonly QuestionView[] }) {
+  const rows = mapRows(questions, ASSISTANTS, FULL_QUESTIONS);
+  const seen = rows.reduce((sum, { answered }) => sum + answered, 0);
+  return (
+    <div className="min-w-0 lg:col-span-5">
+      <p className="text-lead leading-snug font-bold">
+        You have seen {seen} of {rows.length * FULL_QUESTIONS} answers
+      </p>
+      <AnswerMap
+        rows={rows.map(({ model, cells, answered }) => ({
+          name: MODEL_LABEL[model],
+          cells: cells.map((cell) => ({ state: cell.state === "pending" ? "unasked" : cell.state })),
+          count: `${answered} of ${FULL_QUESTIONS}`,
+        }))}
+      />
+      <p className="mt-4 text-small text-quiet">
+        The list of fixes is written from all of them. Gemini answers without searching the web.
+      </p>
+    </div>
   );
 }
 

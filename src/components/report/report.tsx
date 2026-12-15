@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { z } from "zod";
 import { AnswerMap } from "@/components/answer-map";
+import { CheckForm } from "@/components/check-form";
 import { Unchecked, You } from "@/components/marks";
 import { track, trackWait } from "@/lib/analytics";
-import { mapRows } from "@/lib/answer-map";
+import { ASSISTANTS, FULL_QUESTIONS, mapRows } from "@/lib/answer-map";
 import { postJson } from "@/lib/api-client";
 import { brandVariants } from "@/lib/brand";
 import {
@@ -83,9 +84,11 @@ export function Report({
   useEffect(() => {
     if (status !== "done" || !score || seen.current === view.startedAt) return;
     seen.current = view.startedAt;
+    // Reading the public example is not a step towards buying one.
+    if (view.isSample) return;
     if (view.full) track("full_report_viewed", {});
     track("score_viewed", { mentioned: score.mentionedCount, answered: score.answeredCount });
-  }, [status, score, view.startedAt, view.full]);
+  }, [status, score, view.startedAt, view.full, view.isSample]);
 
   // They may be in another tab by now, so this tab says when there is something to read.
   const wasDone = useRef(status === "done");
@@ -120,7 +123,7 @@ export function Report({
   const named = score ? (
     <section
       id="named"
-      className="scroll-mt-12 bg-paper-sunk"
+      className="bg-paper-sunk"
       aria-labelledby="named-title"
     >
       <div className="page grid gap-x-12 gap-y-16 py-24 lg:grid-cols-12 lg:py-32">
@@ -158,7 +161,12 @@ export function Report({
         {view.full && status === "done" && view.canRetry && unchecked ? (
           <Again label="Ask again what failed" restart={restart} quiet />
         ) : null}
-        {status === "done" ? (
+        {view.isSample ? (
+          <p className="mt-4 max-w-[40em] text-quiet">
+            This is a real paid report, opened for everybody. Read it as if {name} were yours:
+            &quot;you&quot; is {name}. It is not a customer and not connected with us.
+          </p>
+        ) : status === "done" ? (
           <ShareButton title={`${name} in ChatGPT's answers`} full={view.full} />
         ) : null}
         {view.full && access.key ? (
@@ -193,6 +201,7 @@ export function Report({
       {canBuy && score ? (
         <Paywall
           publicId={view.publicId}
+          questions={questions}
           facts={teaserFacts(score, questions.flatMap(({ answers }) => answers), view.domain)}
           step={step}
           withTracker={access.subscription === null}
@@ -203,7 +212,7 @@ export function Report({
       {view.full && status === "done" && score ? (
         <section
           id="fixes"
-          className="page scroll-mt-12 py-14 lg:py-20"
+          className="page py-14 lg:py-20"
           aria-labelledby="fix-title"
         >
           <h2 id="fix-title" className="text-title font-extrabold">
@@ -227,7 +236,7 @@ export function Report({
         </section>
       ) : null}
 
-      {view.full && status === "done" && !access.tracker && access.subscription === null ? (
+      {view.full && status === "done" && !view.isSample && !access.tracker && access.subscription === null ? (
         <TrackerOffer publicId={view.publicId} step={step} onLeave={leave} />
       ) : null}
 
@@ -261,6 +270,22 @@ export function Report({
       ) : null}
 
       {status === "done" ? <Method view={view} /> : null}
+
+      {view.isSample ? (
+        <section className="no-print field-you" aria-labelledby="own-title">
+          <div className="page py-20 lg:py-28">
+            <h2 id="own-title" className="text-display font-extrabold">
+              Now see yours.
+            </h2>
+            <p className="mt-4 max-w-[36em] text-lead">
+              The first five questions are free, with no account.
+            </p>
+            <div className="mt-10">
+              <CheckForm onYou />
+            </div>
+          </div>
+        </section>
+      ) : null}
     </main>
   );
 }
@@ -364,12 +389,11 @@ function Progress({ view }: { view: ReportView }): ReactNode {
   ].join(" ");
 }
 
-const ASSISTANTS: AnswerView["model"][] = ["chatgpt", "claude", "gemini"];
 
 /** Every answer as one mark. It has its full size from the first second, so nothing moves. */
 function Marks({ view }: { view: ReportView }) {
   const { full, status, questions } = view;
-  const rows = mapRows(questions, full ? ASSISTANTS : ["chatgpt"], full ? 20 : 5);
+  const rows = mapRows(questions, full ? ASSISTANTS : ["chatgpt"], full ? FULL_QUESTIONS : 5);
   return (
     <div className={`mt-6 ${full ? "" : "max-w-[40rem]"}`}>
       <AnswerMap
@@ -457,7 +481,18 @@ function Failed({ view, restart }: { view: ReportView; restart: Restart }) {
       </Link>
     );
   }
-  return <Again label="Try again" restart={restart} />;
+  return (
+    <>
+      <Again label="Try again" restart={restart} />
+      <p className="text-quiet">
+        Still stuck?{" "}
+        <Link href={`/contact?report=${view.publicId}`} className="link font-semibold text-text">
+          Write to us
+        </Link>
+        .
+      </p>
+    </>
+  );
 }
 
 /** `quiet` is for a report that is already good enough to read. */
@@ -561,6 +596,15 @@ function Method({ view }: { view: ReportView }) {
         {view.full && !view.recheck ? "The first five ChatGPT answers come from the free report. " : ""}
         Answers change from day to day.
       </p>
+      {view.isSample ? null : (
+        <p className="no-print mt-4">
+          Something not right?{" "}
+          <Link href={`/contact?report=${view.publicId}`} className="link font-semibold">
+            Write to us about this report
+          </Link>
+          .
+        </p>
+      )}
     </section>
   );
 }
