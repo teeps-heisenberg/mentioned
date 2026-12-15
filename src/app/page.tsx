@@ -1,5 +1,6 @@
 import { CheckForm } from "@/components/check-form";
 import { ExampleTranscript } from "@/components/example-transcript";
+import { FullPreview } from "@/components/full-preview";
 import { Landed } from "@/components/landed";
 import { Instead, Unchecked, YouDrawn } from "@/components/marks";
 import { NoWebsite } from "@/components/no-website";
@@ -18,7 +19,7 @@ export default function HomePage() {
             <YouDrawn display text="mention you?" draw={{ on: "load", after: 250, for: 700 }} />
           </h1>
           <div className="mt-8 lg:mt-10">
-            <CheckForm />
+            <CheckForm id="website" />
           </div>
           <p className="max-w-[40em] text-quiet">
             Five questions a real buyer would ask, answered in about a minute. Free, with no account.
@@ -45,19 +46,26 @@ export default function HomePage() {
           </div>
         </section>
 
-        <section id="pricing" className="page scroll-mt-4 py-24 lg:py-32" aria-labelledby="plans-title">
+        <FullPreview />
+
+        <section id="pricing" className="page scroll-mt-4 pb-24 lg:pb-32" aria-labelledby="plans-title">
           <h2 id="plans-title" className="max-w-[18em] text-title font-extrabold">
             See where you stand for free. Pay when you want to fix it.
           </h2>
           <div className="mt-12">
             <Plans />
           </div>
-          <p className="mt-12 max-w-[40em] text-quiet">
-            We ask the assistants through their official APIs with web search on, so an answer can
-            differ from the one in the app, and from one day to the next. Every report shows the
-            date, the models and the number of questions. Nobody can sell you a place in the answers,
-            and we do not try to.
-          </p>
+          <div className="mt-12 max-w-[40em] space-y-4 text-quiet">
+            <p>
+              We ask through each assistant&apos;s official API, so an answer can differ from the one
+              in the app, and from one day to the next. ChatGPT and Claude search the web before they
+              answer. Gemini answers from what it already knows.
+            </p>
+            <p>
+              Every report shows the date, the models and the number of questions. Nobody can sell
+              you a place in the answers, and we do not try to.
+            </p>
+          </div>
         </section>
 
         <section className="field-you" aria-labelledby="close-title">

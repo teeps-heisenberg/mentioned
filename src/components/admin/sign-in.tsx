@@ -33,21 +33,23 @@ export function SignIn() {
       <label htmlFor={id} className="block text-small font-semibold">
         Admin word
       </label>
-      <input
-        ref={input}
-        id={id}
-        type="password"
-        autoComplete="current-password"
-        required
-        maxLength={500}
-        aria-invalid={error ? true : undefined}
-        aria-describedby={`${id}-error`}
-        className="mt-1 w-full border-b-[3px] border-text bg-transparent py-3 text-lead"
-      />
+      <div className="field mt-1">
+        <input
+          ref={input}
+          id={id}
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={500}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-error`}
+          className="block w-full bg-transparent py-3 text-lead caret-instead outline-none"
+        />
+      </div>
       <p
         id={`${id}-error`}
         role="alert"
-        className="min-h-9 pt-2 pb-3 text-small font-semibold text-instead"
+        className="min-h-10 pt-3 pb-3 text-small font-semibold text-instead"
       >
         {error}
       </p>

@@ -35,7 +35,8 @@ export function DescribeForm({
     if (problem) setError({ field: "description", text: problem });
   }
 
-  const field = "mt-2 block w-full border-b-[3px] border-text bg-transparent py-2 text-lead caret-instead outline-none placeholder:text-quiet focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-text";
+  const input =
+    "block w-full bg-transparent py-2 text-lead caret-instead outline-none placeholder:text-quiet";
   const describedBy = (name: "name" | "description") =>
     error?.field === name ? `${id}-error` : undefined;
 
@@ -44,31 +45,35 @@ export function DescribeForm({
       <label htmlFor={`${id}-name`} className="block text-small font-semibold">
         Business name
       </label>
-      <input
-        id={`${id}-name`}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        maxLength={80}
-        autoComplete="organization"
-        aria-invalid={error?.field === "name" || undefined}
-        aria-describedby={describedBy("name")}
-        className={field}
-      />
+      <div className="field mt-2">
+        <input
+          id={`${id}-name`}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          maxLength={80}
+          autoComplete="organization"
+          aria-invalid={error?.field === "name" || undefined}
+          aria-describedby={describedBy("name")}
+          className={input}
+        />
+      </div>
       <label htmlFor={`${id}-description`} className="mt-6 block text-small font-semibold">
         What you sell, and who buys it
       </label>
-      <textarea
-        id={`${id}-description`}
-        value={description}
-        onChange={(event) => setDescription(event.target.value)}
-        maxLength={1_000}
-        rows={2}
-        placeholder="A booking app for small yoga studios"
-        aria-invalid={error?.field === "description" || undefined}
-        aria-describedby={describedBy("description")}
-        className={`${field} resize-y`}
-      />
-      <p id={`${id}-error`} role="alert" className="min-h-8 pt-2 text-small font-semibold text-instead">
+      <div className="field mt-2">
+        <textarea
+          id={`${id}-description`}
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
+          maxLength={1_000}
+          rows={2}
+          placeholder="A booking app for small yoga studios"
+          aria-invalid={error?.field === "description" || undefined}
+          aria-describedby={describedBy("description")}
+          className={`${input} resize-y`}
+        />
+      </div>
+      <p id={`${id}-error`} role="alert" className="min-h-10 pt-3 text-small font-semibold text-instead">
         {error?.text}
       </p>
       <button type="submit" className="button mt-2" disabled={pending} aria-busy={pending}>
