@@ -415,7 +415,8 @@ Each step is one commit, with its gate. Steps 1 to 14 are the committed scope.
 - [x] 13. Fix list and the three-model competitor leaderboard. (The proof of Milestone B moved to
       11b, because it needs the keys.)
 - [x] 14a. `docs/ARCHITECTURE.md` with a diagram, README first pass.
-- [ ] 14b. Measured cost per report. The query is in `docs/ARCHITECTURE.md`. Waits for real reports.
+- [x] 14b. Measured cost per report, read from `/admin`: free $0.08, full $0.71, one tracker check
+      $0.73. Two, one and one runs, so a first reading. In `docs/ARCHITECTURE.md`.
 
 **Milestone C: the tracker**
 
@@ -902,3 +903,12 @@ and Google AI Overviews. Running each question several times to average (the met
   the production build: "Your reports" lists the real Buttondown purchase with 17 of 60, and a test
   message from the contact page was accepted and saved. Still open: Abdullah reads it at `/admin`
   with the owner's word, and runs `check:database` once more, because there is a new table.
+- `Tue 15 Dec 2026, 11:14`: **security and code review done, see `REVIEW.md`.** The running app was attacked as a
+  stranger, and a second reviewer read the whole code on its own. One blocker: a made-up report
+  address with a made-up cookie could freeze the server. Fixed, with five other findings: paid work
+  without a spending limit, the limit that did not see reports under way, answers lost on one failed
+  save, work offered past the time of a request, and unlimited guessing of the owner's word. All
+  with tests. Attacks repeated on the new build. Typecheck, lint, 527 tests and the build pass.
+  **Waiting on Abdullah:** the tenth migration (`20261215190000_budget_reserve.sql`). The app works
+  without it, only with the older, softer limit. Check on the live site in step 20a: a request with
+  a made-up `x-forwarded-for` must still count for the real network, and `CRON_SECRET` must be set.

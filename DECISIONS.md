@@ -492,3 +492,11 @@ before the step that uses it, as `CLAUDE.md` requires.
   and that the assistants can be wrong. No lawyer has read the privacy or terms page.
 - `Tue 15 Dec 2026, 10:23`: **Not built:** testimonials, customer logos, a blog and a status page. We have none of
   what they would show, and inventing it would cost the trust this product sells.
+- `Tue 15 Dec 2026, 11:14`: **Sales stop too, at twice the daily budget.** In test mode anybody can "buy"
+  with Stripe's published card, and each report costs us about $0.71. Free checks stop at the budget
+  itself, so they can never use up what a buyer needs. With real money a sale pays for itself, and
+  this limit should go or become much higher.
+- `Tue 15 Dec 2026, 11:14`: **"Check again now" keeps its one check a day.** Measured, a subscriber who uses it
+  every day costs $25.25 of $29. No monthly limit for now.
+- `Tue 15 Dec 2026, 11:14`: **Refunds still do not close a report.** They are rare, by hand, and for a report
+  that did not work. Taking it away as well would gain nothing.

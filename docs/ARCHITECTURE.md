@@ -153,12 +153,12 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
 | One assistant is down | After 3 failures it is left alone. If it said it was busy, what it missed is asked again after 10 and after 30 seconds. The others carry on, each in its own line of 4 at a time |
 | The server stops in the middle | Every finished step is saved. The worker's claim on the report ends after 30 seconds, and the next stream carries on from there |
 | Two tabs, or a friend, open the same report | They watch the same run. One worker holds the claim, and every save checks it, so nothing is asked twice by two workers |
-| A run takes longer than one request may | The runner stops taking new questions after 240 seconds and the stream closes at 280. The browser reconnects and the work goes on |
+| A run takes longer than one request may | The runner stops taking new questions 240 seconds after the request began and the stream closes at 280. The browser reconnects and the work goes on |
 | The fix list cannot be written | The report finishes without it, and one button tries again |
 | Some paid answers failed | "Ask again what failed" asks only those, up to 5 times a day |
 | A weekly check fails | It is set aside. The results from before stay on the page with a line that says so, and the next daily call tries again |
 | A subscriber's card fails | The weekly checks stop, the page says why, and one button opens Stripe's page to change the card. They cannot buy a second subscription by mistake |
-| A connection stalls | Reading a website or a report gives up early and asks once more. Saving is never repeated. If a save is lost, the claim on the report ends and the work goes on from the last saved step |
+| A connection stalls | Reading a website or a report gives up early and asks once more. An answer is saved again after 1 and after 4 seconds, because it took money to get. A save that would count twice is not repeated: then the run counts as failed, as in the rows above |
 | Our database is down when Stripe calls | The webhook answers with an error, so Stripe sends the event again |
 
 ## What keeps it safe
@@ -174,18 +174,31 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
   Requests that change something must come from our own pages. Stripe proves itself by signature.
 - **Keys.** Files that hold keys are marked server only, so a build fails if one reaches the
   browser. Only Stripe test keys are accepted, so a live key put there by mistake is refused.
+- **Limits.** 3 free checks, 20 payment pages, 5 messages and 10 tries at the owner's word, each per
+  network per day. Free checks stop when the day's models have cost `DAILY_BUDGET_USD`, and new
+  sales and "Check again now" stop at twice that. Paying with a test card costs the buyer nothing
+  and us a real report, so a sale needs a limit as well.
 - **Privacy.** Network addresses are stored only as keyed hashes. Analytics sends event names and a
   few counts, never an address, because a report link is the key to a report. Logs have a fixed
   list of fields.
 
 ## What a report costs to make
 
-**Not written down yet.** Two free reports and one full report have been made with real models.
-The cost of every call is stored, and the costs page adds it up.
+Measured with real models, read from the costs page on 15 December 2026. These are very few runs,
+so take them as a first reading: two free reports, one full one and one tracker check.
 
-What can be said from list prices (read on 13 December 2026, kept in
+| | Cost | Left of the price |
+|---|---|---|
+| Free report | $0.08 | It pays off if 1 in about 228 free checks leads to a $19 sale |
+| Full report, with its free part | $0.71 | $18.29 of $19 |
+| Tracker, one check a week | $3.15 a month | $25.85 of $29 |
+| Tracker, and "Check again now" every day | $25.25 a month | $3.75 of $29 |
+
+Stripe's fee, hosting and tax are not in these numbers.
+
+Why the cost is what it is can be seen from list prices (read on 13 December 2026, kept in
 [models.ts](../src/server/providers/models.ts)) and from the limits in the code is the price of the
-web searches, $0.01 each. An answer may use up to 3.
+web searches, $0.01 each. These are the limits, not what was measured. An answer may use up to 3.
 
 | | Answers with search | Searches at 1 each | Searches at 3 each |
 |---|---|---|---|
@@ -195,7 +208,7 @@ web searches, $0.01 each. An answer may use up to 3.
 
 Tokens come on top: the answers themselves, the 20 Gemini answers, one short reading call per
 answer, and the calls that write the profile, the questions and the fix list. Those models cost
-between $0.10 and $2.50 per million tokens, so we expect searches to be most of the bill. A call
+between $0.10 and $2.50 per million tokens, so searches should be most of the bill. A call
 that fails and is tried again can cost twice.
 
 The page at `/admin` adds up the real numbers for the last 30 days: what is left of each sale, what
@@ -203,22 +216,27 @@ each kind of check and each assistant costs, and the whole cost of the latest re
 table also answers whether a subscriber who checks again every day is sold at a loss.
 
 Two things hold the total down: a site is checked once a day however many people ask, and free
-checks stop when the day's spend reaches `DAILY_BUDGET_USD`.
+checks stop when the day's spend reaches `DAILY_BUDGET_USD`, where a report under way already counts
+with what it is expected to cost.
 
 ## Known limits
 
-- **The daily budget is a brake, not a wall.** It is checked when a free report starts, so reports
-  already under way can go past it. Paid reports are never stopped, but their cost counts, so a
-  very busy paid day would pause free checks until midnight UTC.
+- **The daily budget is a brake, not a wall.** It is checked when a report, a payment page or
+  a check starts, with a reserve for what is under way. Payment pages that are open already (an
+  hour at most) can still be paid after it is reached, and weekly checks always run.
 - **The work lives in web requests.** If everybody closes the page and the server is stopped, a
   report waits until someone opens it again. A paid one is also picked up by the daily call.
-- **The tracker can cost more than it earns.** Four or five weekly checks a month are about $2 to
-  $6 in searches. Someone who also presses "Check again now" every single day adds $12 to $36, and
-  pays $29. The measured cost decides whether that button needs a monthly limit.
+- **The tracker can cost more than it earns.** By the first measurements someone who
+  presses "Check again now" every single day costs $25.25 of their $29, before Stripe's fee. That is
+  still no loss. A business that needs more searches per answer could turn it into one, and then the
+  button needs a monthly limit.
 - **Two reports per daily call,** because both have to fit in one request of 300 seconds. That is
   room for about 14 trackers. The next ones run a day or more late, never not at all.
 - **Refunds are made by hand** in Stripe, by the owner, after a message. The app does not listen for
   them, so a refunded buyer can still open the report.
+- **Two payment events at the same moment** could be saved in the wrong order. Each asks Stripe what
+  the subscription is now, so the next event, at the latest the next invoice, puts it right.
+- **A model call that we gave up on counts as $0** here, and the provider may still charge for it.
 - **No email.** A subscriber has to come back to the page to see a new check.
 - **Watching costs a small read every 0.7 seconds** for each open page while a report runs.
 - **One run per question.** Assistants do not give the same answer twice. The report says how many

@@ -71,7 +71,7 @@ You get three checks a day, as a visitor would. Restart the demo for three more.
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SECRET_KEY` | Everything | The project's address and its secret key |
 | `OPENAI_API_KEY` | Everything | ChatGPT's answers, and reading them |
 | `HASH_SECRET` | Everything | A random text of 32 characters or more. Changing it later locks buyers out of their reports |
-| `DAILY_BUDGET_USD` | Everything | Free checks stop for the day when model costs reach this number |
+| `DAILY_BUDGET_USD` | Everything | Free checks stop for the day when model costs reach this number, new sales at twice that |
 | `ANTHROPIC_API_KEY`, `GEMINI_API_KEY` | Paid reports | Without both, nothing can be bought |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` | Paid reports | Test mode keys only |
 | `STRIPE_PRICE_REPORT`, `STRIPE_PRICE_TRACKER` | Paid reports | The ids of a $19 one-time price and a $29 monthly price |
