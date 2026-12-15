@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { freeChecksPaidFor, margins, type AverageCosts } from "@/lib/margin";
 import { longDate } from "@/lib/words";
 import type { Costs as CostsData } from "@/server/costs";
+import type { Message } from "@/server/messages";
 import { SignOut } from "./sign-in";
 
 const KINDS = { free: "Free check", full: "Full report", check: "Tracker check" };
@@ -11,8 +12,19 @@ const BOUGHT = { report: "the full report", tracker: "the tracker" };
 
 type Row = { id: string; name: ReactNode; detail?: string; cells: ReactNode[] };
 
-/** The owner's page: what is left of each sale, and where the rest went. */
-export function Costs({ costs, days, limit }: { costs: CostsData; days: number; limit: number }) {
+/** The owner's page: who wrote, what is left of each sale, and where the rest went. */
+export function Costs({
+  costs,
+  messages,
+  days,
+  limit,
+}: {
+  costs: CostsData;
+  /** Null when they could not be read. */
+  messages: Message[] | null;
+  days: number;
+  limit: number;
+}) {
   const averageOf = (kind: keyof AverageCosts) =>
     costs.runs.find((run) => run.kind === kind)?.average ?? null;
   const averages = { free: averageOf("free"), full: averageOf("full"), check: averageOf("check") };
@@ -30,6 +42,10 @@ export function Costs({ costs, days, limit }: { costs: CostsData; days: number; 
         {counted(costs.sold.tracker, "tracker")}. Running now: {counted(costs.trackers, "tracker")}.
         These are test payments, so no money came in.
       </p>
+
+      <Part title="Messages" note="The latest 50 from the contact page. Answer them by email.">
+        <Messages messages={messages} />
+      </Part>
 
       <Part
         title="What is left of each sale"
@@ -126,6 +142,40 @@ export function Costs({ costs, days, limit }: { costs: CostsData; days: number; 
         <SignOut />
       </div>
     </main>
+  );
+}
+
+function Messages({ messages }: { messages: Message[] | null }) {
+  if (!messages) {
+    return (
+      <p role="alert" className="mt-6 font-semibold text-instead">
+        The messages could not be read. If this is a new version, its migration may not have run.
+      </p>
+    );
+  }
+  if (messages.length === 0) return <p className="mt-6">Nobody has written yet.</p>;
+  return (
+    <ul className="mt-6 border-b border-line text-small">
+      {messages.map(({ id, email, message, report, createdAt }) => (
+        <li key={id} className="border-t border-line py-4">
+          <p className="text-quiet [overflow-wrap:anywhere]">
+            <a href={`mailto:${encodeURIComponent(email)}`} className="link font-semibold text-text">
+              {email}
+            </a>
+            , {longDate(createdAt)}
+            {report ? (
+              <>
+                , about{" "}
+                <Link href={`/r/${report}`} prefetch={false} className="link">
+                  this report
+                </Link>
+              </>
+            ) : null}
+          </p>
+          <p className="mt-2 max-w-[44em] whitespace-pre-line [overflow-wrap:anywhere]">{message}</p>
+        </li>
+      ))}
+    </ul>
   );
 }
 

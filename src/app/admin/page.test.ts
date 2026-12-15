@@ -16,6 +16,7 @@ vi.mock("@/server/services", () => ({
 beforeEach(() => {
   state.cookie = null;
   state.word = WORD;
+  vi.spyOn(console, "error").mockImplementation(() => {});
   state.call.mockReset().mockResolvedValue({
     today: 0,
     spent: 0,

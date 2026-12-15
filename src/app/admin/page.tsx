@@ -6,6 +6,8 @@ import { SignIn } from "@/components/admin/sign-in";
 import { SiteHeader } from "@/components/site-header";
 import { isAdmin } from "@/server/admin";
 import { COST_DAYS, getCosts } from "@/server/costs";
+import { logger } from "@/server/logger";
+import { getMessages } from "@/server/messages";
 import { appServices } from "@/server/services";
 
 export const metadata: Metadata = { title: "Costs", robots: { index: false } };
@@ -27,10 +29,18 @@ export default async function AdminPage() {
       </>
     );
   }
+  const [costs, messages] = await Promise.all([
+    getCosts(call),
+    // The costs are worth showing without them.
+    getMessages(call).catch((error: unknown) => {
+      logger.error("messages_not_read", { error });
+      return null;
+    }),
+  ]);
   return (
     <>
       <SiteHeader />
-      <Costs costs={await getCosts(call)} days={COST_DAYS} limit={dailyBudget} />
+      <Costs costs={costs} messages={messages} days={COST_DAYS} limit={dailyBudget} />
     </>
   );
 }
