@@ -131,6 +131,10 @@ with no queue and no second service.
 ## What I would do next
 
 1. Let owners of five real businesses read their own fix list, and change what they cannot use.
-2. Send an email when the weekly count drops. Today a subscriber has to come back and look.
-3. Move the work from web requests to a queue, so a report finishes even if nobody is watching.
-4. Ask each question more than once. Assistants change their minds, and one answer is thin evidence.
+2. Add email, and with it an optional login: a sign-in link that opens your reports on any device and
+   lets a subscriber cancel from any of them. The first check stays without an account.
+3. Email a subscriber when the weekly count changes. Today they have to come back and look.
+4. Once some people have paid the full price: an early price for launch, then a reward for bringing
+   another business. A reward needs the login.
+5. Ask each question more than once. Assistants change their minds, and one answer is thin evidence.
+6. Move the work from web requests to a queue, so a report finishes even if nobody is watching.
