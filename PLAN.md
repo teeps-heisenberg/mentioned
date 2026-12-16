@@ -959,3 +959,6 @@ and Google AI Overviews. Running each question several times to average (the met
   paying. Two things are open and both are settings in Stripe: the billing page lets a subscriber
   switch to a leftover $10 plan, and the tracker's text there is an internal note. Next: those two,
   then the Loom and the note, which are Abdullah's own.
+- `Wed 16 Dec 2026, 08:26`: **both Stripe settings fixed** in the sandbox, on Abdullah's word: no plan switching, and a
+  proper text for the tracker. Also tried live: taking a cancellation back, and a tracker that ends,
+  which closes the report. Next: the Loom and the note.

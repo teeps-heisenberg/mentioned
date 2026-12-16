@@ -1,7 +1,7 @@
 # Testing: Mentioned
 
 - **Live address:** https://getmentioned.vercel.app
-- **Walked:** Wed 16 Dec 2026, 07:00 to 08:19 Pakistan time, at commits `4929483` to `376ad3e`
+- **Walked:** Wed 16 Dec 2026, 07:00 to 08:19 Pakistan time, at commits `4929483` to `376ad3e`; the billing page again at 08:26
 - **Automated:** `npm test`: 566 tests in 50 files pass. Typecheck and lint pass. The build runs on GitHub with every push.
 
 PASS means seen in a browser, or with a real request, in this session. "Demo" is `npm run demo`: the
@@ -33,7 +33,9 @@ same code with invented answers and no keys, so the unhappy paths can be walked 
 | M7 | Refund in Stripe | The full report closes | NOT RUN | PASS, within seconds |
 | M8 | Buy the $29 tracker | It starts and uses the answers already there | PASS | PASS |
 | M9 | Cancel on Stripe's page | The end date shows, with "Keep the tracker" | PASS | PASS |
-| M10 | A renewal after a month | The tracker goes on | NOT RUN | NOT RUN, needs a month or a Stripe test clock |
+| M10 | Take the cancellation back on Stripe's page | The tracker goes on | PASS | PASS |
+| M11 | A tracker ends | The full report closes | NOT RUN | PASS, within seconds |
+| M12 | A renewal after a month | The tracker goes on | NOT RUN | NOT RUN, needs a month or a Stripe test clock |
 
 ## Somebody else
 
@@ -58,17 +60,15 @@ light and dark.
 
 PostHog answered 200 to our events from the live address. Not looked at inside PostHog itself.
 
-## Found and open
-
-1. **A subscriber can switch to another plan.** Stripe's billing page offers "Update plan" with a
-   leftover $10 example product, and the tracker would go on. It is a setting in Stripe.
-2. **The tracker's text on Stripe's page is an internal note.** Also a setting in Stripe.
-
 ## Found and fixed
 
 1. The build stopped at `/reports` when no settings were there (`4929483`).
 2. The test card stood next to the price (`376ad3e`).
+3. A subscriber could switch from the tracker to a leftover $10 example plan on Stripe's billing page
+   and keep the tracker. Plan switching is now off in Stripe. Looked at again on an active plan: only
+   "Cancel plan" is offered.
+4. The tracker's text on Stripe's page was an internal note. Changed in Stripe.
 
 ## Test data made
 
-Buyer `stranger@example.com` in Stripe's sandbox: one report, refunded, and one tracker, cancelled.
+Buyer `stranger@example.com` in Stripe's sandbox: one report, refunded, and one tracker, ended.
