@@ -12,8 +12,10 @@ export const metadata: Metadata = { title: "Your reports", robots: { index: fals
 
 /** What an account page would show. The browser is the account. */
 export default async function ReportsPage() {
+  // Asked first, so that a build sees a page for one visitor and does not try to make it.
+  const cookie = (await headers()).get("cookie");
   const { call, hashSecret } = await appServices();
-  const reports = await getOwnReports(call, (await headers()).get("cookie"), hashSecret);
+  const reports = await getOwnReports(call, cookie, hashSecret);
   return (
     <DocumentPage
       title="Your reports"
