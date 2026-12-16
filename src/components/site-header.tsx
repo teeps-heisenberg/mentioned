@@ -3,7 +3,7 @@ import { CheckLink } from "./check-link";
 import { PRODUCT_LINKS } from "./site-links";
 import { SiteMenu } from "./site-menu";
 
-const LINK = "inline-flex min-h-11 items-center font-semibold underline-offset-[0.3em] hover:underline";
+const LINK = "inline-flex min-h-11 items-center font-semibold whitespace-nowrap underline-offset-[0.3em] hover:underline";
 
 /**
  * On every page. It stays at the top while you scroll, except on a report, where the list of its
@@ -26,14 +26,14 @@ export function SiteHeader({
         >
           <span className="mark-you">Mentioned</span>
         </Link>
-        <nav aria-label="Main" className="hidden items-center gap-x-8 lg:flex">
+        <nav aria-label="Main" className="hidden items-center gap-x-6 lg:flex xl:gap-x-8">
           {PRODUCT_LINKS.map(({ href, label }) => (
             <Link key={href} href={href} className={LINK}>
               {label}
             </Link>
           ))}
         </nav>
-        <nav aria-label="You" className="ml-auto hidden items-center gap-x-8 lg:flex">
+        <nav aria-label="You" className="ml-auto hidden items-center gap-x-6 lg:flex xl:gap-x-8">
           <Link href="/reports" className={LINK}>
             Your reports
           </Link>
