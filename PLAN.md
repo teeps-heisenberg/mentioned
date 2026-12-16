@@ -954,3 +954,8 @@ and Google AI Overviews. Running each question several times to average (the met
   opened without the buyer's cookie (only the free part), a made-up checkout id (opens nothing), and
   a refund in Stripe that closed the report within seconds. PostHog accepts our events (200). Not
   tried live: a tracker, the daily call with its secret, a made-up network address. Next: step 21.
+- `Wed 16 Dec 2026, 08:25`: **every journey walked again,** in the demo and on the live address; results in
+  `TESTING.md`. The test card left the sales block and now helps only somebody who came back without
+  paying. Two things are open and both are settings in Stripe: the billing page lets a subscriber
+  switch to a leftover $10 plan, and the tracker's text there is an internal note. Next: those two,
+  then the Loom and the note, which are Abdullah's own.

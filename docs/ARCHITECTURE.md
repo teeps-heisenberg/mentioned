@@ -272,6 +272,4 @@ would call the same function. The stream would stop starting work and only read.
 
 - **Accounts and email.** Buyers use the private link instead, and contact messages wait at `/admin`
   until the owner looks.
-- **The live daily call and a subscription there.** The live address has been tried with a free
-  report, a test purchase and a refund. The daily call to it has only been seen refusing a
-  stranger, and a tracker has only been bought on my own computer.
+- **The live daily call.** On the live address it has only been seen refusing a stranger.

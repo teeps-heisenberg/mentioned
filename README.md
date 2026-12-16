@@ -20,7 +20,7 @@ arrive. $19 once adds Claude and Gemini, 15 more questions and a list of what to
 | An example anyone can read | Built, at `/example`: a real paid report, in full |
 | Contact, your reports, privacy, terms | Built. No lawyer has read the last two |
 | Live address | https://getmentioned.vercel.app |
-| Tried for real | Free reports, one bought with Stripe's test card (20 questions on ChatGPT, Claude and Gemini), and a tracker subscribed, checked again, cancelled and ended in test mode. Also a refund, buying again after it, a payment message that never came, and the daily comparison with Stripe. On the live address: a free report, a purchase and its refund. Not yet: a renewal after a month |
+| Tried for real | Free reports, one bought with Stripe's test card (20 questions on ChatGPT, Claude and Gemini), and a tracker subscribed, checked again, cancelled and ended in test mode. Also a refund, buying again after it, a payment message that never came, and the daily comparison with Stripe. On the live address: a free report, a purchase and its refund, and a tracker bought and cancelled. Not yet: a renewal after a month. All of it is in [TESTING.md](TESTING.md) |
 
 Stripe does not open accounts for businesses in Pakistan, where I live, so payments use Stripe's
 test mode. No real money can be taken: the app refuses a live key.
