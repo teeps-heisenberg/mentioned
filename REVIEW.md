@@ -1,6 +1,6 @@
 # Review before going live
 
-15 December 2026, on commit `d7f45b3`. Two ways, on purpose:
+15 December 2026, on commit `ce62c61`. Two ways, on purpose:
 
 1. **As a stranger:** more than 50 requests against the production build and the demo, trying to get in, to
    get paid things for free, or to spend our money.

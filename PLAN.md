@@ -944,3 +944,6 @@ and Google AI Overviews. Running each question several times to average (the met
   comparison lists", with links to three of them. Two faults found on the way and fixed: a list about
   something else counted, and the count behind the fix was too high. Also fixed: the header links
   broke over two lines at 1024 px. 566 tests pass. Next: step 20a on Abdullah's word.
+- `Wed 16 Dec 2026, 05:55`: **step 20a started.** Abdullah chose the GitHub account and the name `mentioned`, public.
+  Before the first push the email address in all commits was replaced with GitHub's private one, on
+  their word. Content, dates and messages are the same; the commit ids changed.
