@@ -507,3 +507,27 @@ before the step that uses it, as `CLAUDE.md` requires.
   recommends asking on the return page next to the webhook. The rule in `CLAUDE.md` now says so.
 - `Tue 15 Dec 2026, 12:16`: **A full refund closes the report.** This replaces the decision of this morning. If
   Stripe decides what is paid, then money that went back is not paid. A partial refund closes nothing.
+- `Wed 16 Dec 2026, 05:30`: **The fix list now says which lists to get on.** In the saved Buttondown report one
+  "10 top newsletter tools" article came up in 14 of the 43 answers that left it out, more than any
+  fix it got, and no fix said so. The model saw only site names. Page titles stay away from it on
+  purpose, because anybody can write one. So plain matching on the address and title decides whether
+  a page looks like a list, and the model is told yes or no. Reddit, YouTube, Wikipedia and other
+  sites that anybody can write on do not count, since there is no editor to ask.
+- `Wed 16 Dec 2026, 05:36`: **A list must be about what the buyer asked.** The first version told Buttondown to get
+  on two Tom's Guide lists, and they were about blogging sites and website builders. Now the page has
+  to share a telling word with the question, such as "newsletter".
+- `Wed 16 Dec 2026, 05:36`: **A fix about lists counts only the answers that found those lists.** The model liked to
+  point at every question as well, and the page then said "43 of 43 answers". It is 19.
+- `Wed 16 Dec 2026, 05:30`: **Lists and other sites each get six lines of evidence.** Busy sites such as YouTube
+  used to push the lists out. The site of a business that was named is marked as a rival's, so we
+  never suggest asking it for a favour. Known limit: a rival that no answer named can still be
+  suggested, if it has a list of its own.
+- `Wed 16 Dec 2026, 05:30`: **The public example has a new fix list,** written by the same code from the same 60
+  answers of 14 December. It was written again after each change to that code and never edited by
+  hand. The answers and their counts did not change.
+- `Wed 16 Dec 2026, 05:30`: **A buyer is asked to save the private link, once.** Without accounts it is the only
+  other way in, and it was a small text link. It now shows while the answers are still coming, when
+  there is time to read it, and turns back into the small link once it was copied. Not a pop-up:
+  nobody should have to dismiss something to read what they bought.
+- `Wed 16 Dec 2026, 05:30`: **The demo builds every page before it says it is ready.** The first click could take
+  longer than the page waits, so the first thing a reviewer saw could be an error.

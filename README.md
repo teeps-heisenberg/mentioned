@@ -20,7 +20,7 @@ arrive. $19 once adds Claude and Gemini, 15 more questions and a list of what to
 | An example anyone can read | Built, at `/example`: a real paid report, in full |
 | Contact, your reports, privacy, terms | Built. No lawyer has read the last two |
 | Live address | Not yet |
-| Tried for real | Free reports, one bought with Stripe's test card (20 questions on ChatGPT, Claude and Gemini), and a tracker subscribed, checked again, cancelled and ended in test mode. Not yet: a renewal after a month |
+| Tried for real | Free reports, one bought with Stripe's test card (20 questions on ChatGPT, Claude and Gemini), and a tracker subscribed, checked again, cancelled and ended in test mode. Also a refund, buying again after it, a payment message that never came, and the daily comparison with Stripe. Not yet: a renewal after a month |
 
 Stripe does not open accounts for businesses in Pakistan, where I live, so payments use Stripe's
 test mode. No real money can be taken: the app refuses a live key.
@@ -34,8 +34,8 @@ npm ci
 npm run demo
 ```
 
-Open http://localhost:3182 and type any website, for example `tidemark.example`. The answers are
-invented, and the buy button pays straight away without Stripe. Everything else is the real code on
+It prepares every page first, which can take a minute, and says when it is ready. Then open
+http://localhost:3182 and type any website, for example `tidemark.example`. The answers are invented, and the buy button pays straight away without Stripe. Everything else is the real code on
 a real Postgres that lives in memory and is gone when you stop it.
 
 Addresses that start like this show the harder cases:
@@ -130,7 +130,7 @@ with no queue and no second service.
 
 ## What I would do next
 
-1. Make the first real reports, measure what they cost, and read the fix lists critically.
+1. Let owners of five real businesses read their own fix list, and change what they cannot use.
 2. Send an email when the weekly count drops. Today a subscriber has to come back and look.
 3. Move the work from web requests to a queue, so a report finishes even if nobody is watching.
 4. Ask each question more than once. Assistants change their minds, and one answer is thin evidence.

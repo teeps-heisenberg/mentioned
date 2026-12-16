@@ -172,7 +172,7 @@ Scaffold: Next.js 16 App Router, TypeScript, Tailwind 4, ESLint, `src/` director
 | `POST /api/audits/[publicId]/restart` | For the device that made the report: try again after a failure, or run again with the owner's own description (once, if a profile was already shown). At most 4 runs. |
 | `GET /api/audits/[publicId]/entitlement` | What this viewer may see. Polled after returning from Checkout. |
 | `POST /api/stripe/checkout` | Creates a Checkout Session. Body: `publicId` and `product` only. Price ids come from server env. |
-| `POST /api/stripe/webhook` | Verifies the signature on the raw body, then grants or revokes access. The only place access is granted. |
+| `POST /api/stripe/webhook` | Verifies the signature on the raw body, asks Stripe what is true now, then grants or revokes access. |
 | `POST /api/stripe/portal` | Opens the Stripe Customer Portal for a tracker subscriber (cancel, card). |
 | `GET /api/cron/weekly` | Daily Vercel cron; re-runs trackers that are 7 days old. Checks `Authorization: Bearer <CRON_SECRET>`. |
 | `POST /api/audits/[publicId]/check` | Tracker subscribers only: "Check again now", once a day. Lets a reviewer see the trend without waiting a week. |
@@ -937,3 +937,10 @@ and Google AI Overviews. Running each question several times to average (the met
   that one record in 3 seconds and the report closed. The active tracker stayed as it was, and a
   second call corrected nothing. All three payment repairs are now tried against Stripe's test mode.
   Next: Abdullah's walkthrough, then step 20a on their word.
+- `Wed 16 Dec 2026, 05:30`: **three fixes from walking through the product.** The fix list names the lists to get on,
+  a buyer is asked to save the private link, and the demo prepares its pages first (33 s from
+  nothing, then the first request took 14 ms). Tried with real models on the production build: a
+  full Buttondown report bought with Stripe's test card starts with "Ask to be included in the
+  comparison lists", with links to three of them. Two faults found on the way and fixed: a list about
+  something else counted, and the count behind the fix was too high. Also fixed: the header links
+  broke over two lines at 1024 px. 566 tests pass. Next: step 20a on Abdullah's word.

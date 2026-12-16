@@ -79,6 +79,8 @@ webhook, and the product works without it.
 5. Last, it writes [what to fix first](../src/server/fix-list.ts). A model words the advice and
    points at stored questions and sites by number. Code drops any advice without real evidence,
    counts the answers behind the rest and sets the order.
+   [Plain matching](../src/lib/list-pages.ts) on the address and title of a page says whether it
+   looks like a list of what the buyer asked for. The model is told only that it does.
 
 Gemini answers without web search. Google's terms do not allow a searched answer to be analysed or
 shown to anyone but the person who asked. The report, the price table and the paywall all say so.
@@ -188,7 +190,8 @@ and the local demo run the same SQL on a real Postgres inside the Node process.
   once more. 12 seconds and 1 MB at most. See [fetch-page.ts](../src/server/fetch-page.ts).
 - **Text we did not write.** Website text and model answers are passed to our reader as marked data
   with an instruction to ignore requests inside it. They are shown as text, never as HTML. The
-  reader has no tools, so text that does fool it can change wording and nothing else.
+  reader has no tools, so text that does fool it can change wording and nothing else. The titles of
+  pages that the assistants found never reach it: our own code reads those.
 - **Input.** Every request body, model reply and database result is checked against a schema.
   Requests that change something must come from our own pages. Stripe proves itself by signature.
 - **Keys.** Files that hold keys are marked server only, so a build fails if one reaches the
