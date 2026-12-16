@@ -947,3 +947,10 @@ and Google AI Overviews. Running each question several times to average (the met
 - `Wed 16 Dec 2026, 05:55`: **step 20a started.** Abdullah chose the GitHub account and the name `mentioned`, public.
   Before the first push the email address in all commits was replaced with GitHub's private one, on
   their word. Content, dates and messages are the same; the commit ids changed.
+- `Wed 16 Dec 2026, 08:05`: **live at https://getmentioned.vercel.app.** GitHub's first run of the checks found that
+  a build with no settings stopped at `/reports`; fixed. Tried on the live address as a stranger: a
+  free report in 30 seconds with the answers arriving one by one, a full report bought with Stripe's
+  test card that opened by itself and finished in about a minute (18 of 60), the same address
+  opened without the buyer's cookie (only the free part), a made-up checkout id (opens nothing), and
+  a refund in Stripe that closed the report within seconds. PostHog accepts our events (200). Not
+  tried live: a tracker, the daily call with its secret, a made-up network address. Next: step 21.

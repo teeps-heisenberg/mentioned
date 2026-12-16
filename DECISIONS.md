@@ -531,3 +531,8 @@ before the step that uses it, as `CLAUDE.md` requires.
   nobody should have to dismiss something to read what they bought.
 - `Wed 16 Dec 2026, 05:30`: **The demo builds every page before it says it is ready.** The first click could take
   longer than the page waits, so the first thing a reviewer saw could be an error.
+- `Wed 16 Dec 2026, 07:15`: **Seven Stripe events, and no more.** Checked against Stripe's docs after Abdullah asked. A
+  payment that fails later grants nothing, so it needs no event. We have no trials and no pauses. A
+  refund that fails is put right by the daily comparison. **Cut: disputes.** If a buyer asks their
+  bank for the money back, the report stays open. With real money I would close it and add
+  `charge.dispute.created` and `charge.dispute.closed`.

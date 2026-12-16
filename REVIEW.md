@@ -105,5 +105,7 @@ closed the report and left the running tracker alone. A second call changed noth
 
 - **Live Stripe keys in old commits:** the project's own guard blocks any command that contains that
   pattern. Each commit did pass `scripts/guard-secrets.sh`.
-- **The live site:** its headers, the daily call and the network limit can only be tried after step 20a.
+- **The live site** (tried on 16 December): the security headers are there, a stranger calling the
+  daily address is refused, and so are a forged Stripe event and a request from another site. Still
+  not tried there: the daily call itself, and a made-up network address.
 - **What a model call costs that we gave up on.** We count $0, and the provider may charge for it.
