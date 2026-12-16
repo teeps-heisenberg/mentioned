@@ -50,6 +50,11 @@ export function withoutWww(host: string): string {
   return host.replace(/^www\./, "");
 }
 
+/** Whether a site is this domain or a part of it, like blog.example.com of example.com. */
+export function isWithin(site: string, domain: string): boolean {
+  return site === domain || site.endsWith(`.${domain}`);
+}
+
 /** The site a link points to, without `www`, or null when it is not a web link. */
 export function domainOf(link: string): string | null {
   if (!URL.canParse(link)) return null;

@@ -19,7 +19,10 @@ Write up to ${AT_MOST + 2} things to do. For each one:
 - because: the ids of the lines below that it answers, such as Q3 or S1. At least one.
 Use only the lines below. Never add a fact, number, price, feature or website that is not in them. Never say what the business already has or lacks, because you have not seen it. Never promise a result.
 Put questions about the same need into one item. Do not write the same advice twice.
-The S lines are sites that came up in the assistants' searches. Suggest asking to be listed or mentioned on one only if its name shows that it lists or reviews businesses, or is a community. If it looks like a competitor's own site, suggest covering the same ground on the business's own site instead.
+The S lines are sites that came up in the assistants' searches.
+- If any S line says that the page looks like a list, one of the things to do must be to get on those lists. Put up to three of them in that one item, the ones that came up most, and name each site in how. You have not seen the pages, so say to look first whether the business is already on them, and then to write to the editor with what a reader would need to know.
+- If an S line says that the site belongs to a business they named, or it looks like a competitor's own site, never suggest asking it for anything. Suggest covering the same ground on the business's own site.
+- Suggest taking part in a community only if the site's name shows that it is one.
 Never suggest fake or paid reviews, paid links, hidden text, or pages written for machines instead of buyers.
 Write for an owner who has never done marketing. No jargon.`;
 
@@ -78,7 +81,7 @@ function usable(drafts: readonly Draft[], evidence: readonly Evidence[], data: s
     .flatMap(({ title: rawTitle, how: rawHow, because }) => {
       const title = tidy(rawTitle).replace(/\.$/, "");
       const how = tidy(rawHow);
-      const reasons = evidence.filter(({ id }) => because.includes(id));
+      const reasons = restsOn(evidence.filter(({ id }) => because.includes(id)));
       const key = title.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim();
       if (reasons.length === 0 || seen.has(key)) return [];
       if (!fits(title, TITLE_LENGTH) || !fits(how, HOW_LENGTH)) return [];
@@ -94,6 +97,15 @@ function usable(drafts: readonly Draft[], evidence: readonly Evidence[], data: s
     })
     .sort((a, b) => b.answers - a.answers)
     .slice(0, AT_MOST);
+}
+
+/**
+ * Getting on a list helps with the answers whose searches found that list, and no others. The model
+ * tends to point at every question as well, which would make the fix look bigger than it is.
+ */
+function restsOn(cited: readonly Evidence[]): readonly Evidence[] {
+  const lists = cited.filter(({ isList }) => isList);
+  return lists.length > 0 ? lists : cited;
 }
 
 /** A number or a website that we did not give the model is something it made up. */

@@ -7352,60 +7352,65 @@
  },
  "fixes": [
   {
-   "title": "Add a clear pricing and audience-growth guide",
-   "how": "On buttondown.com, write a comparison page for solo creators and publishers choosing newsletter software. Explain how Buttondown compares on budget, audience growth, and sending regular updates, using details you can verify.",
-   "questions": [
-    1,
-    3,
-    8,
-    13,
-    16
+   "title": "Ask to be included in comparison lists",
+   "how": "First check whether Buttondown is already included in Creative Bloq’s, TechRadar’s, and EmailTooltester’s newsletter software comparisons. If it is not, write to each editor with the information a reader needs to compare Buttondown for cost, ease of use, publishing, and audience management.",
+   "questions": [],
+   "sources": [
+    "creativebloq.com",
+    "techradar.com",
+    "emailtooltester.com"
    ],
-   "sources": [],
-   "answers": 11
+   "answers": 19
   },
   {
-   "title": "Explain setup, subscriber imports, and preferences",
-   "how": "On buttondown.com, add a beginner’s guide for writers and consultants that walks through setting up a newsletter, collecting subscribers, importing contacts, and managing subscriber preferences. Use the same plain steps to explain how Buttondown supports each task.",
+   "title": "Describe business and organization use cases",
+   "how": "On buttondown.com, add clear sections for small businesses, nonprofits, online stores, teams, and university departments. For each, state which needs Buttondown can support, such as automation, branded emails, multiple authors, or approval, and what the buyer should verify before choosing it.",
    "questions": [
-    5,
-    11,
-    12
-   ],
-   "sources": [],
-   "answers": 8
-  },
-  {
-   "title": "Create examples for groups sending regular updates",
-   "how": "On buttondown.com, publish practical guides for nonprofits, local groups, and university departments sending monthly or occasional updates. Explain how Buttondown fits their needs for reaching donors, members, students, and alumni, without claiming unverified capabilities.",
-   "questions": [
+    2,
     6,
-    14,
+    7,
+    10,
+    17,
     18
    ],
    "sources": [],
-   "answers": 7
+   "answers": 15
   },
   {
-   "title": "Show how paid newsletters work",
-   "how": "On buttondown.com, write a guide for publishers considering paid newsletters, including journalists offering free and premium editions. Describe how Buttondown handles paid subscriptions and recurring billing, using only confirmed details.",
+   "title": "Explain who Buttondown suits",
+   "how": "On buttondown.com, add a page for solo creators, writers, consultants, and small mailing lists. Explain how each can use Buttondown to collect subscribers and send regular updates, and include current pricing and setup information readers can check.",
+   "questions": [
+    1,
+    5,
+    11,
+    14
+   ],
+   "sources": [],
+   "answers": 9
+  },
+  {
+   "title": "Clarify paid newsletter options",
+   "how": "On buttondown.com, create a page for publishers considering paid subscriptions, free and premium editions, or recurring billing. Describe only the paid-publishing options Buttondown currently supports, and explain what a journalist or creator should check when comparing alternatives to Mailchimp or Kit.",
    "questions": [
     4,
+    13,
     15,
     20
    ],
    "sources": [],
-   "answers": 6
+   "answers": 9
   },
   {
-   "title": "Describe options for simple business email",
-   "how": "On buttondown.com, add a page for small businesses comparing newsletter tools for simple automation and branded email updates. Explain what Buttondown can do for those needs, and distinguish newsletter publishing from other business email tasks using verified details.",
+   "title": "Compare publishing and audience needs",
+   "how": "On buttondown.com, add a comparison guide for people choosing a platform for regular or weekly newsletters. Cover audience growth, subscriber analytics, deliverability, ease of use, and whether email editions can be archived on a website; describe Buttondown’s support for each point accurately.",
    "questions": [
-    2,
-    17
+    3,
+    8,
+    16,
+    19
    ],
    "sources": [],
-   "answers": 5
+   "answers": 7
   }
  ],
  "tracker": null

@@ -1,4 +1,5 @@
 import { fixesAsText } from "@/lib/fix-text";
+import { listPageOn } from "@/lib/list-pages";
 import type { Fix, QuestionView } from "@/lib/report-view";
 import { OutsideLink } from "./answer";
 import { CopyButton } from "./copy-button";
@@ -84,12 +85,19 @@ function Reasons({
             and {hidden} more {hidden === 1 ? "question" : "questions"}
           </li>
         ) : null}
-        {fix.sources.map((site) => (
-          <li key={site} className="py-1.5">
-            <OutsideLink href={`https://${site}`}>{site}</OutsideLink>
-            <span className="text-quiet">, a site their searches found</span>
-          </li>
-        ))}
+        {fix.sources.map((site) => {
+          const list = listPageOn(site, questions);
+          return (
+            <li key={site} className="py-1.5">
+              <OutsideLink href={list ?? `https://${site}`}>
+                {list ? `The list on ${site}` : site}
+              </OutsideLink>
+              <span className="text-quiet">
+                {list ? ", a page their searches found" : ", a site their searches found"}
+              </span>
+            </li>
+          );
+        })}
       </ul>
     </div>
   );

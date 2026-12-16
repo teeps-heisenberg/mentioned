@@ -55,6 +55,27 @@ describe("writeFixes", () => {
     expect(fixes[2]).toMatchObject({ questions: [3], sources: ["forum.com"] });
   });
 
+  it("counts a fix about a list only by the answers that found the list", async () => {
+    const listed = left(1, "What is the best hotel tool?", "reviews.com/best-hotel-tools");
+    const asked = [listed, ...questions.slice(1)];
+    const { fixes } = await writeFixes(
+      { profile, domain: "acme.com", questions: asked },
+      fakeReader(() => ({
+        fixes: [
+          ...good.slice(0, 1),
+          good[2],
+          { title: "Get on the lists", how, because: ["Q1", "Q2", "Q3", "S1", "S2", "S3"] },
+        ],
+      })),
+      { wait },
+    );
+    expect(fixes.find(({ title }) => title === "Get on the lists")).toMatchObject({
+      answers: 1,
+      questions: [],
+      sources: ["reviews.com"],
+    });
+  });
+
   it.each([
     ["no evidence", { because: [] }],
     ["evidence that does not exist", { because: ["Q9"] }],

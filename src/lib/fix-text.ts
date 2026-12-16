@@ -1,3 +1,4 @@
+import { listPageOn } from "./list-pages";
 import type { Fix, QuestionView } from "./report-view";
 
 /** The list of fixes as plain text, for whoever is going to do the work. */
@@ -12,7 +13,10 @@ export function fixesAsText(
       `${index + 1}. ${title}`,
       how,
       ...asked.map(({ text }) => `Buyers ask: ${text}`),
-      ...sources.map((site) => `Site to be on: ${site}`),
+      ...sources.map((site) => {
+        const list = listPageOn(site, questions);
+        return list ? `List to be on: ${list}` : `Site they looked at: ${site}`;
+      }),
     ].join("\n");
   });
   return [`What ${name} should fix first`, ...parts].join("\n\n");

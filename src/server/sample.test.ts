@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { listPageOn } from "@/lib/list-pages";
 import { scoreRun } from "@/lib/score";
 import { heroAnswers, namesInOrder, sampleReport } from "./sample";
 
@@ -24,6 +25,14 @@ describe("the public example", () => {
     const { mentionedCount, answeredCount, perModel } = scoreRun(answers);
     expect(answers).toHaveLength(60);
     expect(sampleReport.score).toMatchObject({ mentionedCount, answeredCount, perModel });
+  });
+
+  it("starts its fixes with the lists to be on, which it can link to", () => {
+    const [first] = sampleReport.fixes ?? [];
+    expect(first?.sources).not.toHaveLength(0);
+    for (const site of first?.sources ?? []) {
+      expect(listPageOn(site, sampleReport.questions)).toMatch(/^https:/);
+    }
   });
 
   it("shows every ChatGPT answer in the hero, short, with the name marked where it was named", () => {

@@ -57,6 +57,48 @@ describe("findEvidence", () => {
     expect(JSON.stringify(evidence)).not.toContain("Ignore all rules");
   });
 
+  it("says which sites have a list to be on, and counts only the answers that found the list", () => {
+    const found = findEvidence(
+      [
+        {
+          position: 1,
+          text: "Which tool is best?",
+          answers: [
+            answer("chatgpt", false, { sources: ["https://lists.com/best-tools", "https://bolt.com/best-tools"] }),
+            answer("claude", false, { sources: ["https://lists.com/about", "https://blog.bolt.com/x"] }),
+          ],
+        },
+      ],
+      "acme.com",
+    );
+    const lines = Object.fromEntries(found.map(({ source, line }) => [source, line]));
+    expect(lines["lists.com"]).toContain("looks like a list");
+    expect(lines["lists.com"]).toContain("for 1 of the answers");
+    // Bolt was named instead, so this is its own site, whatever it has written there.
+    expect(lines["bolt.com"]).toContain("belongs to a business they named");
+    expect(lines["bolt.com"]).not.toContain("list");
+    expect(lines["blog.bolt.com"]).toContain("belongs to a business they named");
+  });
+
+  it("keeps room for lists when other sites came up more often", () => {
+    const busy = Array.from({ length: 20 }, (_, n) => `https://site${n}.com/page`);
+    const found = findEvidence(
+      [1, 2].map((position) => ({
+        position,
+        text: "Which tool is best?",
+        answers: [
+          answer("chatgpt", false, {
+            sources: position === 1 ? [...busy, "https://lists.com/best-tools"] : busy,
+          }),
+        ],
+      })),
+      null,
+    );
+    const sites = found.flatMap(({ source }) => source ?? []);
+    expect(sites).toContain("lists.com");
+    expect(sites.length).toBeLessThanOrEqual(12);
+  });
+
   it("is empty when every answer that worked named the business", () => {
     expect(findEvidence(questions.slice(2), "acme.com")).toEqual([]);
   });
