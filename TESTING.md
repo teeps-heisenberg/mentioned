@@ -1,7 +1,7 @@
 # Testing: Mentioned
 
 - **Live address:** https://getmentioned.vercel.app
-- **Walked:** Wed 16 Dec 2026, 07:00 to 08:25 Pakistan time, at commits `4929483` to `376ad3e`
+- **Walked:** Wed 16 Dec 2026, 07:00 to 08:19 Pakistan time, at commits `4929483` to `376ad3e`
 - **Automated:** `npm test`: 566 tests in 50 files pass. Typecheck and lint pass. The build runs on GitHub with every push.
 
 PASS means seen in a browser, or with a real request, in this session. "Demo" is `npm run demo`: the

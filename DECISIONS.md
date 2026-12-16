@@ -536,11 +536,11 @@ before the step that uses it, as `CLAUDE.md` requires.
   refund that fails is put right by the daily comparison. **Cut: disputes.** If a buyer asks their
   bank for the money back, the report stays open. With real money I would close it and add
   `charge.dispute.created` and `charge.dispute.closed`.
-- `Wed 16 Dec 2026, 08:25`: **The test card is gone from the sales block,** on Abdullah's word: it made a finished
+- `Wed 16 Dec 2026, 08:13`: **The test card is gone from the sales block,** on Abdullah's word: it made a finished
   product look like a trial. It now shows to somebody who comes back from Stripe without paying,
   because that is where a refused real card leads, and in the FAQ, the README and the note to 8x.
   The terms still say plainly that payments are in test mode.
-- `Wed 16 Dec 2026, 08:25`: **Cut: promo codes and referral bonuses.** Abdullah raised them and thought them too much,
+- `Wed 16 Dec 2026, 08:13`: **Cut: promo codes and referral bonuses.** Abdullah raised them and thought them too much,
   and I agree. Nobody has paid yet, so a discount would hide whether $19 is right. A referral needs
   accounts and a balance, and we have neither on purpose. The shared report already does that work.
   A launch code later is one Stripe setting.
