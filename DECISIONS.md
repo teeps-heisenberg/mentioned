@@ -544,12 +544,12 @@ before the step that uses it, as `CLAUDE.md` requires.
   and I agree. Nobody has paid yet, so a discount would hide whether $19 is right. A referral needs
   accounts and a balance, and we have neither on purpose. The shared report already does that work.
   A launch code later is one Stripe setting.
-- `Wed 16 Dec 2026, 08:45`: **No login in this version, looked at again.** Abdullah asked for one if it could be built
+- `Wed 16 Dec 2026, 08:40`: **No login in this version, looked at again.** Abdullah asked for one if it could be built
   with precision today. It cannot: Supabase's own email only reaches members of the project's team,
   2 an hour, so a stranger needs an email service and a domain we do not have. A password without
   email could not be reset, and anybody could sign up with a buyer's address. It would also change
   who may open a paid report, hours after that was tested. So it is the next feature, as an option
   after the first result and never in front of it. An early price and a referral reward follow it.
-- `Wed 16 Dec 2026, 08:45`: **The owner's page keeps its one password.** It is set by the owner outside the code, 10
+- `Wed 16 Dec 2026, 08:40`: **The owner's page keeps its one password.** It is set by the owner outside the code, 10
   tries a day, signed out after 12 hours. A seeded account would do the same for one person, and its
   password would have to stay out of a public repository anyway.
