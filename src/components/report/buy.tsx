@@ -67,12 +67,16 @@ export function Confirming({ slow, onLeave }: { slow: boolean; onLeave: () => vo
   );
 }
 
-export function TestCard() {
+/** For a buyer who came back without paying, perhaps because Stripe refused a real card. */
+export function NotPaid() {
   return (
-    <>
-      This is a test checkout, so no money moves: use card{" "}
-      <span className="whitespace-nowrap tabular-nums">4242 4242 4242 4242</span>, any future date
-      and any three digits.
-    </>
+    <div role="status" className="mt-4 max-w-[36em]">
+      <p className="font-semibold">No payment was taken.</p>
+      <p className="mt-1">
+        Was your card refused? Payments are still in test mode, so real cards do not work yet. To
+        try it, use <span className="whitespace-nowrap tabular-nums">4242 4242 4242 4242</span>, any
+        future date and any three digits.
+      </p>
+    </div>
   );
 }

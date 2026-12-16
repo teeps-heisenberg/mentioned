@@ -6,7 +6,7 @@ import { track } from "@/lib/analytics";
 import { ASSISTANTS, FULL_QUESTIONS, mapRows } from "@/lib/answer-map";
 import { PRICE } from "@/lib/products";
 import { MODEL_LABEL, type QuestionView } from "@/lib/report-view";
-import { Confirming, Problem, TestCard, useStripePage } from "./buy";
+import { Confirming, NotPaid, Problem, useStripePage } from "./buy";
 import type { PurchaseStep } from "./use-purchase";
 
 export function Paywall({
@@ -51,7 +51,7 @@ export function Paywall({
             See what Claude and Gemini say, and what to fix first
           </h2>
           {facts.length > 0 ? (
-            <ul className="mt-6 max-w-[36em] space-y-2">
+            <ul className="mt-6 max-w-[36em] space-y-2 text-pretty">
               {facts.map((fact) => (
                 <li key={fact}>{fact}</li>
               ))}
@@ -64,11 +64,7 @@ export function Paywall({
               <Buy publicId={publicId} withTracker={withTracker} />
             )}
           </div>
-          {step === "cancelled" ? (
-            <p role="status" className="mt-4 font-semibold">
-              No payment was taken.
-            </p>
-          ) : null}
+          {step === "cancelled" ? <NotPaid /> : null}
         </div>
         <StillToAsk questions={questions} />
       </div>
@@ -166,7 +162,8 @@ function Buy({ publicId, withTracker }: { publicId: string; withTracker: boolean
       ) : null}
       <Problem>{problem}</Problem>
       <p className="mt-4 max-w-[36em] text-quiet">
-        No account needed. <TestCard />
+        No account needed. You pay on Stripe&apos;s page, and if the report does not finish we refund
+        you.
       </p>
     </>
   );

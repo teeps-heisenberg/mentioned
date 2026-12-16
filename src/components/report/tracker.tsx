@@ -7,7 +7,7 @@ import { PRICE } from "@/lib/products";
 import type { Access, Check, ReportView } from "@/lib/report-view";
 import { changeWords, checkDates, shareOf } from "@/lib/trend";
 import { longDate } from "@/lib/words";
-import { Confirming, Problem, TestCard, useStripePage } from "./buy";
+import { Confirming, NotPaid, Problem, useStripePage } from "./buy";
 import type { PurchaseStep } from "./use-purchase";
 
 type Tracked = NonNullable<ReportView["tracker"]>;
@@ -378,13 +378,9 @@ export function TrackerOffer({
                 {opening ? "Opening the payment page" : `Check every week, ${PRICE.tracker} a month`}
               </button>
               <Problem>{problem}</Problem>
-              {step === "cancelled" ? (
-                <p role="status" className="mt-4 font-semibold">
-                  No payment was taken.
-                </p>
-              ) : null}
+              {step === "cancelled" ? <NotPaid /> : null}
               <p className="mt-4 max-w-[36em] text-quiet">
-                Cancel any time. <TestCard />
+                You pay on Stripe&apos;s page. Cancel any time, from this report.
               </p>
             </>
           )}
