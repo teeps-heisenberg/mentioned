@@ -40,7 +40,8 @@ export default function PrivacyPage() {
         <p>
           One cookie recognises your browser, so your reports stay yours. If you open a private
           link, a second one remembers that for that report. Both last a year, and neither follows
-          you to other sites.
+          you to other sites. Your browser also notes that you saved a private link, so we stop
+          reminding you.
         </p>
         <p>
           Delete them and your browser can no longer open what you paid for. The private link still

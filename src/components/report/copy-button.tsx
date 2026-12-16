@@ -2,6 +2,23 @@
 
 import { useState, type ReactNode } from "react";
 
+/** Copies something, and knows whether the browser let us. */
+export function useCopy(text: () => string) {
+  const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
+
+  async function copy(): Promise<boolean> {
+    try {
+      await navigator.clipboard.writeText(text());
+      setState("copied");
+      return true;
+    } catch {
+      setState("failed");
+      return false;
+    }
+  }
+  return { state, copy };
+}
+
 /** A text link that copies something and says so beside it. */
 export function CopyButton({
   text,
@@ -16,16 +33,7 @@ export function CopyButton({
   copied: ReactNode;
   failed?: ReactNode;
 }) {
-  const [state, setState] = useState<"ready" | "copied" | "failed">("ready");
-
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text());
-      setState("copied");
-    } catch {
-      setState("failed");
-    }
-  }
+  const { state, copy } = useCopy(text);
 
   return (
     <div className="no-print flex flex-wrap items-center gap-x-6">

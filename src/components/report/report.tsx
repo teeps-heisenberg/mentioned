@@ -171,7 +171,7 @@ export function Report({
           <ShareButton title={`${name} in ChatGPT's answers`} full={view.full} />
         ) : null}
         {view.full && access.key ? (
-          <PrivateLink publicId={view.publicId} linkKey={access.key} />
+          <PrivateLink publicId={view.publicId} linkKey={access.key} name={name} />
         ) : null}
         {access.subscription === "past_due" ? <PaymentLate publicId={view.publicId} /> : null}
       </section>
